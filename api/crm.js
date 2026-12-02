@@ -134,6 +134,9 @@ module.exports = async function handler(req, res) {
                     poc_designation: r.poc_designation || '',
                     assigned_to: r.assigned_to || '',
                     service_plan: r.service_plan || '',
+                    quote_amount: Number(r.quote_amount) || 0,
+                    quote_from: r.quote_from || '',
+                    quote_to: r.quote_to || '',
                     created_at: r.created_at || null,
                 }));
 
@@ -252,11 +255,13 @@ module.exports = async function handler(req, res) {
                 name = $1, company = $2, designation = $3, mobile = $4,
                 email = $5, status = $6, source = $7, location = $8,
                 link = $9, link2 = $10, response = $11, poc_name = $12, poc_phone = $13, poc_designation = $14,
-                service_plan = $15, status_updated_by = $16, status_updated_at = NOW()
-              WHERE id = $17
+                service_plan = $15, quote_amount = $16, quote_from = $17, quote_to = $18,
+                status_updated_by = $19, status_updated_at = NOW()
+              WHERE id = $20
             `, [c.name || '', c.company || '', c.designation || '', c.mobile || '',
                     c.email || '', c.status || 'New', c.source || '', c.location || '',
-                    c.link || '', c.link2 || '', c.response || '', c.poc_name || '', c.poc_phone || '', c.poc_designation || '', c.service_plan || '', userName || '', c.row]);
+                    c.link || '', c.link2 || '', c.response || '', c.poc_name || '', c.poc_phone || '', c.poc_designation || '', c.service_plan || '',
+                    Number(c.quote_amount) || 0, c.quote_from || '', c.quote_to || '', userName || '', c.row]);
                 if (remark && userName) {
                     await sql`
                 INSERT INTO remarks (contact_id, contact_name, remark, created_by)

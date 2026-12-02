@@ -35,6 +35,9 @@ module.exports = async function handler(req, res) {
             poc_designation TEXT DEFAULT '',
             assigned_to TEXT DEFAULT '',
             service_plan TEXT DEFAULT '',
+            quote_amount NUMERIC DEFAULT 0,
+            quote_from TEXT DEFAULT '',
+            quote_to TEXT DEFAULT '',
             link2 TEXT DEFAULT '',
             created_at  TIMESTAMPTZ DEFAULT NOW()
           )
@@ -111,6 +114,9 @@ module.exports = async function handler(req, res) {
             await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS assigned_to TEXT DEFAULT ''`);
             await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS link2 TEXT DEFAULT ''`);
             await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS service_plan TEXT DEFAULT ''`);
+            await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS quote_amount NUMERIC DEFAULT 0`);
+            await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS quote_from TEXT DEFAULT ''`);
+            await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS quote_to TEXT DEFAULT ''`);
             await sql.query(`ALTER TABLE contacts ALTER COLUMN status SET DEFAULT 'New'`);
             // map old 14-stage pipeline onto the 8 stages
             await sql.query(`UPDATE contacts SET status = CASE

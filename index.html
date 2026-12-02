@@ -1987,7 +1987,7 @@
                     <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Quotation')" title="Export Quotation to CSV">&#8681;</button>
                     <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Quotation')" title="Delete all Quotation">&times;</button>
                     <div class="stat-label">Quotation</div>
-                    <div class="stat-sub">&nbsp;</div>
+                    <div class="stat-sub" id="sa-Quotation">&nbsp;</div>
                     <div class="stat-num" id="sn-Quotation">0<span class="stat-pct" id="sp-Quotation"></span></div>
                     <div class="stat-pip pip-quotation"></div>
                 </div>
@@ -1995,7 +1995,7 @@
                     <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Confirmed')" title="Export Confirmed to CSV">&#8681;</button>
                     <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Confirmed')" title="Delete all Confirmed">&times;</button>
                     <div class="stat-label">Confirmed</div>
-                    <div class="stat-sub">&nbsp;</div>
+                    <div class="stat-sub" id="sa-Confirmed">&nbsp;</div>
                     <div class="stat-num" id="sn-Confirmed">0<span class="stat-pct" id="sp-Confirmed"></span></div>
                     <div class="stat-pip pip-confirmed"></div>
                 </div>
@@ -2003,7 +2003,7 @@
                     <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Invoice')" title="Export Invoice to CSV">&#8681;</button>
                     <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Invoice')" title="Delete all Invoice">&times;</button>
                     <div class="stat-label">Invoice</div>
-                    <div class="stat-sub">&nbsp;</div>
+                    <div class="stat-sub" id="sa-Invoice">&nbsp;</div>
                     <div class="stat-num" id="sn-Invoice">0<span class="stat-pct" id="sp-Invoice"></span></div>
                     <div class="stat-pip pip-invoice"></div>
                 </div>
@@ -2011,7 +2011,7 @@
                     <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Payment')" title="Export Payment to CSV">&#8681;</button>
                     <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Payment')" title="Delete all Payment">&times;</button>
                     <div class="stat-label">Payment</div>
-                    <div class="stat-sub">&nbsp;</div>
+                    <div class="stat-sub" id="sa-Payment">&nbsp;</div>
                     <div class="stat-num" id="sn-Payment">0<span class="stat-pct" id="sp-Payment"></span></div>
                     <div class="stat-pip pip-payment"></div>
                 </div>
@@ -2019,7 +2019,7 @@
                     <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Won')" title="Export Won to CSV">&#8681;</button>
                     <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Won')" title="Delete all Won">&times;</button>
                     <div class="stat-label">Won</div>
-                    <div class="stat-sub">&nbsp;</div>
+                    <div class="stat-sub" id="sa-Won">&nbsp;</div>
                     <div class="stat-num" id="sn-Won">0<span class="stat-pct" id="sp-Won"></span></div>
                     <div class="stat-pip pip-won"></div>
                 </div>
@@ -2247,6 +2247,9 @@
                             <option value="CSD 4 — Supermax">CSD 4 — Supermax</option>
                         </select>
                     </div>
+                    <div class="fg"><label class="flabel">Quotation Amount (₹)</label><input id="e-quote-amount" class="fctl" type="number" min="0" step="0.01" placeholder="e.g. 436128"></div>
+                    <div class="fg"><label class="flabel">Period From</label><input id="e-quote-from" class="fctl" type="month"></div>
+                    <div class="fg"><label class="flabel">Period To</label><input id="e-quote-to" class="fctl" type="month"></div>
                     <div class="fg">
                         <label class="flabel">Status</label>
                         <select id="e-status" class="fctl">
@@ -2679,6 +2682,7 @@
         var selectedRows = new Set();
         var STATUSES = ['New', 'Scheduled', 'Quotation', 'Confirmed', 'Invoice', 'Payment', 'Won', 'Loss'];
         var allUsers = null;
+        var AMOUNT_STAGES = ['Quotation', 'Confirmed', 'Invoice', 'Payment', 'Won'];
 
         // ─── Dual-mode API wrapper ────────────────────────────────────────────────────
         // Works in Google Apps Script (google.script.run) AND standalone/Vercel (fetch)
@@ -2816,6 +2820,17 @@
                 var pctEl = document.getElementById('sp-' + STATUSES[i]);
                 if (pctEl) pctEl.textContent = total > 0 ? '(' + Math.round(count / total * 100) + '%)' : '(0%)';
             }
+            var amounts = {};
+            for (var k = 0; k < allContacts.length; k++) amounts[allContacts[k].status] = (amounts[allContacts[k].status] || 0) + (allContacts[k].quote_amount || 0);
+            for (var a = 0; a < AMOUNT_STAGES.length; a++) {
+                var amtEl = document.getElementById('sa-' + AMOUNT_STAGES[a]);
+                if (amtEl) amtEl.textContent = fmtINR(amounts[AMOUNT_STAGES[a]] || 0);
+            }
+        }
+        function fmtINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+        function fmtPeriod(from, to) {
+            function m(v) { var p = String(v || '').split('-'); return p.length === 2 ? MONTHS[parseInt(p[1], 10) - 1] + ' ' + p[0].slice(2) : ''; }
+            return from || to ? (m(from) || '?') + ' to ' + (m(to) || '?') : '—';
         }
 
         function toggleFilters() {
@@ -3020,7 +3035,8 @@
                     '<td data-label="Company"><div style="font-size:13px">' + (c.company ? esc(c.company) : '<span style="color:var(--text-3)">&#8212;</span>') + '</div><div class="csub">' + esc(c.designation || '') + '</div></td>' +
                     '<td data-label="Mobile" style="font-size:13px">' + esc(c.mobile || '') + '</td>' +
                     '<td data-label="Location">' + locCell + '</td>' +
-                    '<td data-label="Status"><select class="status-sel" onchange="updateStatus(' + c.row + ',this.value)">' + opts + '</select></td>' +
+                    '<td data-label="Status"><select class="status-sel" onchange="updateStatus(' + c.row + ',this.value)">' + opts + '</select>' +
+                    (AMOUNT_STAGES.indexOf(c.status) >= 0 && c.quote_amount ? '<div class="csub">' + fmtINR(c.quote_amount) + (c.quote_from || c.quote_to ? ' · ' + fmtPeriod(c.quote_from, c.quote_to) : '') + '</div>' : '') + '</td>' +
                     '<td data-label="Response">' + respCell + '</td>' +
                     '<td data-label="Source">' + srcCell + '</td>' +
                     '<td data-label="Link">' + linkCell + '</td>' +
@@ -3395,6 +3411,9 @@
             document.getElementById('e-poc-phone').value = c.poc_phone || '';
             document.getElementById('e-poc-designation').value = c.poc_designation || '';
             document.getElementById('e-service-plan').value = c.service_plan || '';
+            document.getElementById('e-quote-amount').value = c.quote_amount || '';
+            document.getElementById('e-quote-from').value = c.quote_from || '';
+            document.getElementById('e-quote-to').value = c.quote_to || '';
             document.getElementById('e-poc-same').checked = false;
             togglePocSame('e');
             openModal('editModal');
@@ -3421,6 +3440,11 @@
             var poc_phone = document.getElementById('e-poc-phone').value;
             var poc_designation = document.getElementById('e-poc-designation').value;
             var service_plan = document.getElementById('e-service-plan').value;
+            var quote_amount = Number(document.getElementById('e-quote-amount').value) || 0;
+            var quote_from = document.getElementById('e-quote-from').value;
+            var quote_to = document.getElementById('e-quote-to').value;
+            if (quote_amount < 0) { toast('Quotation amount cannot be negative.', true); return; }
+            if (quote_from && quote_to && quote_to < quote_from) { toast('Period To must be after Period From.', true); return; }
             var changes = [];
             if (c) {
                 if (c.name !== name) changes.push('Name: ' + c.name + ' → ' + name);
@@ -3436,6 +3460,8 @@
                 if ((c.response || '') !== response) changes.push('Response: ' + (c.response || '—') + ' → ' + (response || 'Select'));
                 if ((c.poc_name || '') !== poc_name) changes.push('POC Name: ' + (c.poc_name || '—') + ' → ' + (poc_name || '—'));
                 if ((c.poc_phone || '') !== poc_phone) changes.push('POC Phone: ' + (c.poc_phone || '—') + ' → ' + (poc_phone || '—'));
+                if ((c.quote_amount || 0) !== quote_amount) changes.push('Quotation: ' + fmtINR(c.quote_amount) + ' → ' + fmtINR(quote_amount));
+                if ((c.quote_from || '') !== quote_from || (c.quote_to || '') !== quote_to) changes.push('Period: ' + fmtPeriod(c.quote_from, c.quote_to) + ' → ' + fmtPeriod(quote_from, quote_to));
                 if ((c.poc_designation || '') !== poc_designation) changes.push('POC Designation: ' + (c.poc_designation || '—') + ' → ' + (poc_designation || '—'));
             }
             var remark = changes.length > 0 ? 'Updated: ' + changes.join(', ') : '';
@@ -3452,7 +3478,7 @@
                 if (dup && dup.dupMobile) warnings.push('Mobile already exists for "' + esc(dup.dupMobile.name) + '"');
                 if (dup && dup.dupCompany) warnings.push('Company "' + esc(company) + '" already used by "' + esc(dup.dupCompany.name) + '"');
                 function doSave() {
-                    gas('updateContactDetails', [{ row: row, name, mobile, company, designation, email, status, source, location, link, link2, response, poc_name, poc_phone, poc_designation, service_plan }], onUpdate, null, 'Updating contact', btn);
+                    gas('updateContactDetails', [{ row: row, name, mobile, company, designation, email, status, source, location, link, link2, response, poc_name, poc_phone, poc_designation, service_plan, quote_amount, quote_from, quote_to }], onUpdate, null, 'Updating contact', btn);
                 }
                 if (warnings.length) {
                     showConfirm('Warning:\n' + warnings.join('\n') + '\n\nSave anyway?', doSave, function () { if (btn) { btn.disabled = false; btn.textContent = 'Update Contact'; } });
