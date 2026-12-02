@@ -572,9 +572,9 @@
                     <div class="sum-note" id="sumWonNote">closed deals</div>
                 </div>
                 <div class="sum-card">
-                    <div class="sum-label">Registration &rarr; Won</div>
+                    <div class="sum-label">Payment &rarr; Won</div>
                     <div class="sum-val" id="sumConv">0%</div>
-                    <div class="sum-note" id="sumConvNote">0% from Registration</div>
+                    <div class="sum-note" id="sumConvNote">0% from Payment</div>
                 </div>
             </div>
 
@@ -625,17 +625,17 @@
         var allContacts = [];
 
         var FUNNEL = [
-            { key: 'Leads', label: 'Leads', sub: 'Fresh inquiry', color: '#71717a' },
-            { key: 'Contacted', label: 'Contacted', sub: 'Phone Call', color: '#3b82f6' },
-            { key: 'Qualified', label: 'Qualified', sub: 'Message', color: '#eab308' },
-            { key: 'Demo', label: 'Demo', sub: 'Schedule', color: '#f97316' },
-            { key: 'Registration', label: 'Registration', sub: 'Website', color: '#22c55e' },
-            { key: 'Won', label: 'Won', sub: 'Paid', color: '#16a34a' }
+            { key: 'New', label: 'New', sub: 'Fresh inquiry', color: '#71717a' },
+            { key: 'Scheduled', label: 'Scheduled', sub: 'Meeting', color: '#3b82f6' },
+            { key: 'Quotation', label: 'Quotation', sub: 'Proposal sent', color: '#eab308' },
+            { key: 'Confirmed', label: 'Confirmed', sub: 'Agreed', color: '#f97316' },
+            { key: 'Invoice', label: 'Invoice', sub: 'Billed', color: '#8b5cf6' },
+            { key: 'Payment', label: 'Payment', sub: 'Received', color: '#22c55e' },
+            { key: 'Won', label: 'Won', sub: 'Closed', color: '#16a34a' }
         ];
 
         var OFF_FUNNEL = [
-            { key: 'Reschedule', label: 'Reschedule', sub: 'Postponed', color: '#f59e0b' },
-            { key: 'Expired', label: 'Expired', sub: 'Unpaid', color: '#6b7280' }
+            { key: 'Loss', label: 'Loss', sub: 'Lost deal', color: '#6b7280' }
         ];
 
         // ─── Auth ───────────────────────────────────────────────────────────────────
@@ -724,11 +724,11 @@
 
             // ── Summary ──
             document.getElementById('sumTotal').textContent = total;
-            document.getElementById('sumEntered').textContent = counts['Leads'];
+            document.getElementById('sumEntered').textContent = counts['New'];
             document.getElementById('sumWon').textContent = counts['Won'];
-            var conv = counts['Registration'] > 0 ? Math.round(counts['Won'] / counts['Registration'] * 1000) / 10 : 0;
+            var conv = counts['Payment'] > 0 ? Math.round(counts['Won'] / counts['Payment'] * 1000) / 10 : 0;
             document.getElementById('sumConv').textContent = conv + '%';
-            document.getElementById('sumConvNote').textContent = conv + '% from Registration';
+            document.getElementById('sumConvNote').textContent = conv + '% from Payment';
             document.getElementById('sumWonNote').textContent = total > 0 ? Math.round(counts['Won'] / total * 100) + '% of all contacts' : 'closed deals';
 
             // ── Funnel ──
@@ -754,7 +754,7 @@
                     '<div class="fn-shape" style="--lt:' + lt + '%;--rt:' + rt + '%;--lb:' + lb + '%;--rb:' + rb + '%;background:' + s.color + '"></div>' +
                     '<div class="fn-text"><span class="fn-count">' + c + '</span><span class="fn-pct">' + pct + '%</span></div>';
                 if (i > 0) {
-                    var baseKey = (s.key === 'Won') ? 'Leads' : FUNNEL[i - 1].key;
+                    var baseKey = (s.key === 'Won') ? 'New' : FUNNEL[i - 1].key;
                     var prev = counts[baseKey];
                     var cr = prev > 0 ? Math.round(c / prev * 100) : 0;
                     var cls = cr >= 100 ? ' up' : ' down';
@@ -766,10 +766,10 @@
             document.getElementById('funnelBody').innerHTML = html;
             document.getElementById('funnelMeta').textContent = FUNNEL.length + ' stages · ' + total + ' total contacts';
 
-            var nw = counts['Leads'] > 0 ? Math.round(counts['Won'] / counts['Leads'] * 1000) / 10 : 0;
+            var nw = counts['New'] > 0 ? Math.round(counts['Won'] / counts['New'] * 1000) / 10 : 0;
             var nwNote = document.getElementById('nwNote');
-            var nw = counts['Leads'] > 0 ? Math.round(counts['Won'] / counts['Leads'] * 1000) / 10 : 0;
-            if (nwNote) nwNote.textContent = counts['Leads'] + ' Leads inquiries → ' + counts['Won'] + ' Won = ' + nw + '% conversion';
+            var nw = counts['New'] > 0 ? Math.round(counts['Won'] / counts['New'] * 1000) / 10 : 0;
+            if (nwNote) nwNote.textContent = counts['New'] + ' New inquiries → ' + counts['Won'] + ' Won = ' + nw + '% conversion';
 
             // ── Off funnel ──
             var offHtml = '';
@@ -792,9 +792,9 @@
                 var pct = total > 0 ? (c / total * 100) : 0;
                 var convTxt = '<span class="muted">—</span>';
                 if (idx === 0) convTxt = '<span class="muted">Entry</span>';
-                else if (s.key === 'Reschedule' || s.key === 'Expired') convTxt = '<span class="muted">Off-funnel</span>';
+                else if (s.key === 'Loss') convTxt = '<span class="muted">Off-funnel</span>';
                 else {
-                    var baseKey = (s.key === 'Won') ? 'Leads' : ALL_STAGES[idx - 1].key;
+                    var baseKey = (s.key === 'Won') ? 'New' : ALL_STAGES[idx - 1].key;
                     var prev = counts[baseKey];
                     convTxt = prev > 0
                         ? Math.round(c / prev * 100) + '%' + (s.key === 'Won' ? ' <span class="muted">of New</span>' : '')

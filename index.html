@@ -1967,53 +1967,37 @@
 
         <main class="main">
             <div class="stats-grid">
-                <div class="stat-card" onclick="filterBy('Contact')" id="card-Contact">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Contact')" title="Export Contact to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Contact')" title="Delete all Contact">&times;</button>
-                    <div class="stat-label">Contact</div>
+                <div class="stat-card" onclick="filterBy('New')" id="card-New">
+                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('New')" title="Export New to CSV">&#8681;</button>
+                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('New')" title="Delete all New">&times;</button>
+                    <div class="stat-label">New</div>
                     <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-Contact">0<span class="stat-pct" id="sp-Contact"></span></div>
-                    <div class="stat-pip pip-contact"></div>
+                    <div class="stat-num" id="sn-New">0<span class="stat-pct" id="sp-New"></span></div>
+                    <div class="stat-pip pip-new"></div>
                 </div>
-                <div class="stat-card" onclick="filterBy('Meeting')" id="card-Meeting">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Meeting')" title="Export Meeting to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Meeting')" title="Delete all Meeting">&times;</button>
-                    <div class="stat-label">Meeting</div>
+                <div class="stat-card" onclick="filterBy('Scheduled')" id="card-Scheduled">
+                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Scheduled')" title="Export Scheduled to CSV">&#8681;</button>
+                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Scheduled')" title="Delete all Scheduled">&times;</button>
+                    <div class="stat-label">Scheduled</div>
                     <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-Meeting">0<span class="stat-pct" id="sp-Meeting"></span></div>
-                    <div class="stat-pip pip-meeting"></div>
+                    <div class="stat-num" id="sn-Scheduled">0<span class="stat-pct" id="sp-Scheduled"></span></div>
+                    <div class="stat-pip pip-scheduled"></div>
                 </div>
-                <div class="stat-card" onclick="filterBy('Confirmation')" id="card-Confirmation">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Confirmation')" title="Export Confirmation to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Confirmation')" title="Delete all Confirmation">&times;</button>
-                    <div class="stat-label">Confirmation</div>
+                <div class="stat-card" onclick="filterBy('Quotation')" id="card-Quotation">
+                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Quotation')" title="Export Quotation to CSV">&#8681;</button>
+                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Quotation')" title="Delete all Quotation">&times;</button>
+                    <div class="stat-label">Quotation</div>
                     <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-Confirmation">0<span class="stat-pct" id="sp-Confirmation"></span></div>
-                    <div class="stat-pip pip-confirmation"></div>
+                    <div class="stat-num" id="sn-Quotation">0<span class="stat-pct" id="sp-Quotation"></span></div>
+                    <div class="stat-pip pip-quotation"></div>
                 </div>
-                <div class="stat-card" onclick="filterBy('Sales Order')" id="card-Sales Order">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Sales Order')" title="Export Sales Order to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Sales Order')" title="Delete all Sales Order">&times;</button>
-                    <div class="stat-label">Sales Order</div>
+                <div class="stat-card" onclick="filterBy('Confirmed')" id="card-Confirmed">
+                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Confirmed')" title="Export Confirmed to CSV">&#8681;</button>
+                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Confirmed')" title="Delete all Confirmed">&times;</button>
+                    <div class="stat-label">Confirmed</div>
                     <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-Sales Order">0<span class="stat-pct" id="sp-Sales Order"></span></div>
-                    <div class="stat-pip pip-sales-order"></div>
-                </div>
-                <div class="stat-card" onclick="filterBy('Receive')" id="card-Receive">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Receive')" title="Export Receive to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Receive')" title="Delete all Receive">&times;</button>
-                    <div class="stat-label">Receive</div>
-                    <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-Receive">0<span class="stat-pct" id="sp-Receive"></span></div>
-                    <div class="stat-pip pip-receive"></div>
-                </div>
-                <div class="stat-card" onclick="filterBy('Payment')" id="card-Payment">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Payment')" title="Export Payment to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Payment')" title="Delete all Payment">&times;</button>
-                    <div class="stat-label">Payment</div>
-                    <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-Payment">0<span class="stat-pct" id="sp-Payment"></span></div>
-                    <div class="stat-pip pip-payment"></div>
+                    <div class="stat-num" id="sn-Confirmed">0<span class="stat-pct" id="sp-Confirmed"></span></div>
+                    <div class="stat-pip pip-confirmed"></div>
                 </div>
                 <div class="stat-card" onclick="filterBy('Invoice')" id="card-Invoice">
                     <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Invoice')" title="Export Invoice to CSV">&#8681;</button>
@@ -2023,61 +2007,29 @@
                     <div class="stat-num" id="sn-Invoice">0<span class="stat-pct" id="sp-Invoice"></span></div>
                     <div class="stat-pip pip-invoice"></div>
                 </div>
-                <div class="stat-card" onclick="filterBy('Schedule')" id="card-Schedule">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Schedule')" title="Export Schedule to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Schedule')" title="Delete all Schedule">&times;</button>
-                    <div class="stat-label">Schedule</div>
+                <div class="stat-card" onclick="filterBy('Payment')" id="card-Payment">
+                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Payment')" title="Export Payment to CSV">&#8681;</button>
+                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Payment')" title="Delete all Payment">&times;</button>
+                    <div class="stat-label">Payment</div>
                     <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-Schedule">0<span class="stat-pct" id="sp-Schedule"></span></div>
-                    <div class="stat-pip pip-schedule"></div>
+                    <div class="stat-num" id="sn-Payment">0<span class="stat-pct" id="sp-Payment"></span></div>
+                    <div class="stat-pip pip-payment"></div>
                 </div>
-                <div class="stat-card" onclick="filterBy('Requirement Gathering & Finalization')" id="card-Requirement Gathering & Finalization">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Requirement Gathering & Finalization')" title="Export Requirement Gathering & Finalization to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Requirement Gathering & Finalization')" title="Delete all Requirement Gathering & Finalization">&times;</button>
-                    <div class="stat-label">Requirement Gathering & Finalization</div>
+                <div class="stat-card" onclick="filterBy('Won')" id="card-Won">
+                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Won')" title="Export Won to CSV">&#8681;</button>
+                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Won')" title="Delete all Won">&times;</button>
+                    <div class="stat-label">Won</div>
                     <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-Requirement Gathering & Finalization">0<span class="stat-pct" id="sp-Requirement Gathering & Finalization"></span></div>
-                    <div class="stat-pip pip-requirement-gathering-and-finalization"></div>
+                    <div class="stat-num" id="sn-Won">0<span class="stat-pct" id="sp-Won"></span></div>
+                    <div class="stat-pip pip-won"></div>
                 </div>
-                <div class="stat-card" onclick="filterBy('20 Development')" id="card-20 Development">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('20 Development')" title="Export 20 Development to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('20 Development')" title="Delete all 20 Development">&times;</button>
-                    <div class="stat-label">20 Development</div>
+                <div class="stat-card" onclick="filterBy('Loss')" id="card-Loss">
+                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Loss')" title="Export Loss to CSV">&#8681;</button>
+                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Loss')" title="Delete all Loss">&times;</button>
+                    <div class="stat-label">Loss</div>
                     <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-20 Development">0<span class="stat-pct" id="sp-20 Development"></span></div>
-                    <div class="stat-pip pip-20-development"></div>
-                </div>
-                <div class="stat-card" onclick="filterBy('10 Day Support')" id="card-10 Day Support">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('10 Day Support')" title="Export 10 Day Support to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('10 Day Support')" title="Delete all 10 Day Support">&times;</button>
-                    <div class="stat-label">10 Day Support</div>
-                    <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-10 Day Support">0<span class="stat-pct" id="sp-10 Day Support"></span></div>
-                    <div class="stat-pip pip-10-day-support"></div>
-                </div>
-                <div class="stat-card" onclick="filterBy('Feedback')" id="card-Feedback">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Feedback')" title="Export Feedback to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Feedback')" title="Delete all Feedback">&times;</button>
-                    <div class="stat-label">Feedback</div>
-                    <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-Feedback">0<span class="stat-pct" id="sp-Feedback"></span></div>
-                    <div class="stat-pip pip-feedback"></div>
-                </div>
-                <div class="stat-card" onclick="filterBy('Completed')" id="card-Completed">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Completed')" title="Export Completed to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Completed')" title="Delete all Completed">&times;</button>
-                    <div class="stat-label">Completed</div>
-                    <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-Completed">0<span class="stat-pct" id="sp-Completed"></span></div>
-                    <div class="stat-pip pip-completed"></div>
-                </div>
-                <div class="stat-card" onclick="filterBy('Cancelled')" id="card-Cancelled">
-                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Cancelled')" title="Export Cancelled to CSV">&#8681;</button>
-                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Cancelled')" title="Delete all Cancelled">&times;</button>
-                    <div class="stat-label">Cancelled</div>
-                    <div class="stat-sub">&nbsp;</div>
-                    <div class="stat-num" id="sn-Cancelled">0<span class="stat-pct" id="sp-Cancelled"></span></div>
-                    <div class="stat-pip pip-cancelled"></div>
+                    <div class="stat-num" id="sn-Loss">0<span class="stat-pct" id="sp-Loss"></span></div>
+                    <div class="stat-pip pip-loss"></div>
                 </div>
             </div>
 
@@ -2200,7 +2152,7 @@
                     <div class="fg">
                         <label class="flabel">Status</label>
                         <div style="padding:8px 12px;font-size:14px;font-weight:600;color:var(--text-1);background:var(--bg);border-radius:var(--r)">New</div>
-                        <input type="hidden" id="a-status" value="Contact">
+                        <input type="hidden" id="a-status" value="New">
                     </div>
                     <div class="fg">
                         <label class="flabel">Source</label>
@@ -2298,20 +2250,14 @@
                     <div class="fg">
                         <label class="flabel">Status</label>
                         <select id="e-status" class="fctl">
-                            <option value="Contact">Contact</option>
-                            <option value="Meeting">Meeting</option>
-                            <option value="Confirmation">Confirmation</option>
-                            <option value="Sales Order">Sales Order</option>
-                            <option value="Receive">Receive</option>
-                            <option value="Payment">Payment</option>
+                            <option value="New">New</option>
+                            <option value="Scheduled">Scheduled</option>
+                            <option value="Quotation">Quotation</option>
+                            <option value="Confirmed">Confirmed</option>
                             <option value="Invoice">Invoice</option>
-                            <option value="Schedule">Schedule</option>
-                            <option value="Requirement Gathering & Finalization">Requirement Gathering & Finalization</option>
-                            <option value="20 Development">20 Development</option>
-                            <option value="10 Day Support">10 Day Support</option>
-                            <option value="Feedback">Feedback</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Cancelled">Cancelled</option>
+                            <option value="Payment">Payment</option>
+                            <option value="Won">Won</option>
+                            <option value="Loss">Loss</option>
                         </select>
                     </div>
                     <div class="fg">
@@ -2731,7 +2677,7 @@
         var allRemindersCache = [];
         var currentReminderTab = 'upcoming';
         var selectedRows = new Set();
-        var STATUSES = ['Contact', 'Meeting', 'Confirmation', 'Sales Order', 'Receive', 'Payment', 'Invoice', 'Schedule', 'Requirement Gathering & Finalization', '20 Development', '10 Day Support', 'Feedback', 'Completed', 'Cancelled'];
+        var STATUSES = ['New', 'Scheduled', 'Quotation', 'Confirmed', 'Invoice', 'Payment', 'Won', 'Loss'];
         var allUsers = null;
 
         // ─── Dual-mode API wrapper ────────────────────────────────────────────────────
@@ -3086,7 +3032,7 @@
                     '</button>' +
                     '<div class="dropdown" id="dm-' + c.row + '">' +
                     '<div class="menu-sec">Contact</div>' +
-                    (c.status === 'Contact' ? '<button class="menu-item" onclick="mWA(' + c.row + ')">&#128172;&nbsp; Welcome Whatsapp</button>' : '') +
+                    (c.status === 'New' ? '<button class="menu-item" onclick="mWA(' + c.row + ')">&#128172;&nbsp; Welcome Whatsapp</button>' : '') +
                     (c.status === 'Contacted' ? '<button class="menu-item" onclick="mSendPDF(' + c.row + ')">&#128196;&nbsp; Send PDF</button>' : '') +
                     (c.location ? '<button class="menu-item" onclick="mMapLocation(' + c.row + ')">&#128205;&nbsp; View on Map</button>' : '') +
                     '<div class="menu-divider"></div>' +
@@ -3349,7 +3295,7 @@
         // ─── Add Contact ───────────────────────────────────────────────────────────────
         function openAddModal() {
             ['a-name', 'a-mobile', 'a-company', 'a-designation', 'a-email', 'a-link', 'a-link2', 'a-location', 'a-source-custom', 'a-service-plan'].forEach(function (id) { document.getElementById(id).value = ''; });
-            document.getElementById('a-status').value = 'Contact';
+            document.getElementById('a-status').value = 'New';
             document.getElementById('a-source').value = '';
             document.getElementById('a-source-custom-wrap').style.display = 'none';
             openModal('addModal');
@@ -3430,7 +3376,7 @@
             document.getElementById('e-company').value = c.company || '';
             document.getElementById('e-designation').value = c.designation || '';
             document.getElementById('e-email').value = c.email || '';
-            document.getElementById('e-status').value = c.status || 'Contact';
+            document.getElementById('e-status').value = c.status || 'New';
             var knownSources = ['Inbound', 'Outbound', 'Reference', 'BNI', 'Smmart', 'Rahul Malodia', 'Rajiv', 'LinkedIn', 'Hiring', 'Signup', 'Contact-us', 'Expo'];
             var src = c.source || '';
             if (knownSources.indexOf(src) !== -1) {

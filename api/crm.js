@@ -1,15 +1,14 @@
 const { sql } = require('@vercel/postgres');
 const crypto = require('crypto');
 
-const STATUSES = ['Contact', 'Meeting', 'Confirmation', 'Sales Order', 'Receive', 'Payment', 'Invoice', 'Schedule', 'Requirement Gathering & Finalization', '20 Development', '10 Day Support', 'Feedback', 'Completed', 'Cancelled'];
+const STATUSES = ['New', 'Scheduled', 'Quotation', 'Confirmed', 'Invoice', 'Payment', 'Won', 'Loss'];
 
 function normalizeStatus(v) {
     const s = String(v == null ? '' : v).trim();
-    if (!s) return 'Contact';
+    if (!s) return 'New';
     const low = s.toLowerCase();
-    if (low === 'new' || low === 'leads' || low === 'contact') return 'Contact';
-    if (low === 'completed' || low === 'won') return 'Completed';
-    if (low === 'cancelled' || low === 'canceled') return 'Cancelled';
+    if (low === 'leads' || low === 'contact') return 'New';
+    if (low === 'cancelled' || low === 'canceled' || low === 'lost') return 'Loss';
     const match = STATUSES.find(x => x.toLowerCase() === low);
     return match || s;
 }
@@ -101,7 +100,7 @@ module.exports = async function handler(req, res) {
                     designation: r.designation || '',
                     mobile: r.mobile || '',
                     email: r.email || '',
-                    status: r.status || 'Contact',
+                    status: r.status || 'New',
                     source: r.source || '',
                     location: r.location || '',
                     link: r.link || '',
@@ -141,11 +140,11 @@ module.exports = async function handler(req, res) {
                 // Role-based filtering: Executive sees only assigned + New contacts
                 if (userRole === 'Executive') {
                     contacts = contacts.filter(c =>
-                        c.status === 'Contact' || c.assigned_to === userName
+                        c.status === 'New' || c.assigned_to === userName
                     );
                 }
 
-                const stats = { 'Contact': 0, 'Meeting': 0, 'Confirmation': 0, 'Sales Order': 0, 'Receive': 0, 'Payment': 0, 'Invoice': 0, 'Schedule': 0, 'Requirement Gathering & Finalization': 0, '20 Development': 0, '10 Day Support': 0, 'Feedback': 0, 'Completed': 0, 'Cancelled': 0 };
+                const stats = { 'New': 0, 'Scheduled': 0, 'Quotation': 0, 'Confirmed': 0, 'Invoice': 0, 'Payment': 0, 'Won': 0, 'Loss': 0 };
                 contacts.forEach(c => { if (stats.hasOwnProperty(c.status)) stats[c.status]++; });
 
                 result = { contacts, stats };
@@ -180,7 +179,7 @@ module.exports = async function handler(req, res) {
               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, NOW())
               RETURNING id
             `, [c.name || '', c.company || '', c.designation || '', c.mobile || '',
-                    c.email || '', c.status || 'Contact', c.source || '', c.location || '',
+                    c.email || '', c.status || 'New', c.source || '', c.location || '',
                     c.link || '', c.link2 || '', c.response || '', c.poc_name || '', c.poc_phone || '', c.poc_designation || '', c.service_plan || '', userName || '', userName || '']);
                 const newId = rows[0].id;
                 if (userName) {
@@ -204,7 +203,7 @@ module.exports = async function handler(req, res) {
                   INSERT INTO contacts (name, company, designation, mobile, email, status, source, location, link, link2, response, poc_name, poc_phone, poc_designation, created_by)
                   VALUES (
                     ${c.name || ''}, ${c.company || ''}, ${c.designation || ''},
-                    ${c.mobile || ''}, ${c.email || ''}, ${c.status || 'Contact'},
+                    ${c.mobile || ''}, ${c.email || ''}, ${c.status || 'New'},
                     ${c.source || ''}, ${c.location || ''}, ${c.link || ''}, ${c.link2 || ''},
                     ${c.response || ''}, ${c.poc_name || ''}, ${c.poc_phone || ''}, ${c.poc_designation || ''}, ${userName || ''}
                   )
@@ -231,7 +230,7 @@ module.exports = async function handler(req, res) {
                 const currentAssigned = cur[0]?.assigned_to || '';
                 await sql`UPDATE contacts SET status = ${status}, status_updated_by = ${userName || ''}, status_updated_at = NOW() WHERE id = ${id}`;
                 // Auto-assign when moving from New to another status
-                if (oldStatus === 'Contact' && status !== 'Contact' && !currentAssigned && userName) {
+                if (oldStatus === 'New' && status !== 'New' && !currentAssigned && userName) {
                     await sql`UPDATE contacts SET assigned_to = ${userName} WHERE id = ${id}`;
                 }
                 if (userName && remarkName) {
@@ -256,7 +255,7 @@ module.exports = async function handler(req, res) {
                 service_plan = $15, status_updated_by = $16, status_updated_at = NOW()
               WHERE id = $17
             `, [c.name || '', c.company || '', c.designation || '', c.mobile || '',
-                    c.email || '', c.status || 'Contact', c.source || '', c.location || '',
+                    c.email || '', c.status || 'New', c.source || '', c.location || '',
                     c.link || '', c.link2 || '', c.response || '', c.poc_name || '', c.poc_phone || '', c.poc_designation || '', c.service_plan || '', userName || '', c.row]);
                 if (remark && userName) {
                     await sql`
@@ -679,7 +678,7 @@ module.exports = async function handler(req, res) {
                 // promoted to 'Registration'. Outcome/terminal stages (Registration
                 // itself, Won, Nurture, Cancelled, Expired) are left untouched so we
                 // never regress a real result back to 'Registration'.
-                const PROMOTABLE_TO_REGISTRATION = ['Contact', 'Meeting', 'Confirmation', 'Sales Order', 'Receive'];
+                const PROMOTABLE_TO_REGISTRATION = ['New'];
 
                 // Dedup: signup may be retried (auto-retried request, double submit) and
                 // the contact may already exist because sales created it manually. If a
@@ -698,7 +697,7 @@ module.exports = async function handler(req, res) {
                 if (dup.length > 0) {
                     const contact = dup[0];
                     const promote = PROMOTABLE_TO_REGISTRATION.includes(contact.status);
-                    const newStatus = promote ? 'Contact' : contact.status;
+                    const newStatus = promote ? 'New' : contact.status;
                     await sql`
               UPDATE contacts SET
                 name = COALESCE(${d.name || null}, name),
@@ -712,8 +711,8 @@ module.exports = async function handler(req, res) {
               WHERE id = ${contact.id}
             `;
                     const remark = promote
-                        ? 'Signup webhook matched existing contact; details refreshed and moved ' + (contact.status || 'Contact') + ' → Contact'
-                        : 'Signup webhook matched existing contact; details refreshed (status ' + (contact.status || 'Leads') + ' kept)';
+                        ? 'Signup webhook matched existing contact; details refreshed and moved ' + (contact.status || 'New') + ' → New'
+                        : 'Signup webhook matched existing contact; details refreshed (status ' + (contact.status || 'New') + ' kept)';
                     await sql`
               INSERT INTO remarks (contact_id, contact_name, remark, created_by)
               VALUES (${contact.id}, ${d.name || contact.name || ''}, ${remark}, 'Webhook')
@@ -724,7 +723,7 @@ module.exports = async function handler(req, res) {
 
                 const { rows } = await sql`
               INSERT INTO contacts (name, company, designation, mobile, email, status, source, response, poc_name, poc_phone, poc_designation, created_by, status_updated_by, status_updated_at)
-              VALUES (${d.name || ''}, ${d.company || ''}, ${d.designation || ''}, ${mobile}, ${email}, 'Contact', 'Signup', '', '', '', '', 'Webhook', 'Webhook', NOW())
+              VALUES (${d.name || ''}, ${d.company || ''}, ${d.designation || ''}, ${mobile}, ${email}, 'New', 'Signup', '', '', '', '', 'Webhook', 'Webhook', NOW())
               RETURNING id
             `;
                 const contactId = rows[0].id;
@@ -741,7 +740,7 @@ module.exports = async function handler(req, res) {
                 const d = args[0] || {};
                 const { rows } = await sql`
               INSERT INTO contacts (name, company, designation, mobile, email, status, source, response, poc_name, poc_phone, poc_designation, created_by, status_updated_by, status_updated_at)
-              VALUES (${d.name || ''}, ${d.company || ''}, ${d.designation || ''}, ${d.mobile || ''}, ${d.email || ''}, 'Contact', 'Contact-us', '', '', '', '', 'Webhook', 'Webhook', NOW())
+              VALUES (${d.name || ''}, ${d.company || ''}, ${d.designation || ''}, ${d.mobile || ''}, ${d.email || ''}, 'New', 'Contact-us', '', '', '', '', 'Webhook', 'Webhook', NOW())
               RETURNING id
             `;
                 const contactId = rows[0].id;
@@ -847,7 +846,7 @@ module.exports = async function handler(req, res) {
             `;
                     await sql`
               INSERT INTO remarks (contact_id, contact_name, remark, created_by)
-              VALUES (${contact.id}, ${d.name || contact.name || ''}, ${'Stage moved ' + (contact.status || 'Leads') + ' → ' + status + ' via webhook'}, 'Webhook')
+              VALUES (${contact.id}, ${d.name || contact.name || ''}, ${'Stage moved ' + (contact.status || 'New') + ' → ' + status + ' via webhook'}, 'Webhook')
             `;
                     result = { success: true, id: contact.id, updated: true, status };
                     break;

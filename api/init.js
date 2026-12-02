@@ -22,7 +22,7 @@ module.exports = async function handler(req, res) {
             designation TEXT DEFAULT '',
             mobile      TEXT DEFAULT '',
             email       TEXT DEFAULT '',
-            status      TEXT DEFAULT 'Contact',
+            status      TEXT DEFAULT 'New',
             source      TEXT DEFAULT '',
             location    TEXT DEFAULT '',
             link        TEXT DEFAULT '',
@@ -111,6 +111,17 @@ module.exports = async function handler(req, res) {
             await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS assigned_to TEXT DEFAULT ''`);
             await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS link2 TEXT DEFAULT ''`);
             await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS service_plan TEXT DEFAULT ''`);
+            await sql.query(`ALTER TABLE contacts ALTER COLUMN status SET DEFAULT 'New'`);
+            // map old 14-stage pipeline onto the 8 stages
+            await sql.query(`UPDATE contacts SET status = CASE
+                WHEN status IN ('Contact', 'Leads', '') OR status IS NULL THEN 'New'
+                WHEN status IN ('Meeting', 'Schedule') THEN 'Scheduled'
+                WHEN status IN ('Confirmation', 'Sales Order') THEN 'Confirmed'
+                WHEN status = 'Receive' THEN 'Payment'
+                WHEN status IN ('Requirement Gathering & Finalization', '20 Development', '10 Day Support', 'Feedback', 'Completed') THEN 'Won'
+                WHEN status = 'Cancelled' THEN 'Loss'
+                ELSE status END
+              WHERE status IS NULL OR status NOT IN ('New', 'Scheduled', 'Quotation', 'Confirmed', 'Invoice', 'Payment', 'Won', 'Loss')`);
             await sql.query(`CREATE TABLE IF NOT EXISTS service_plans (
               id SERIAL PRIMARY KEY,
               name TEXT NOT NULL UNIQUE,
