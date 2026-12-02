@@ -178,12 +178,12 @@ module.exports = async function handler(req, res) {
             case 'addNewContact': {
                 const c = args[0] || {};
                 const { rows } = await sql.query(`
-              INSERT INTO contacts (name, company, designation, mobile, email, status, source, location, link, link2, response, poc_name, poc_phone, poc_designation, service_plan, created_by, status_updated_by, status_updated_at)
-              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, NOW())
+              INSERT INTO contacts (name, company, designation, mobile, email, status, source, location, link, link2, response, poc_name, poc_phone, poc_designation, created_by, status_updated_by, status_updated_at)
+              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW())
               RETURNING id
             `, [c.name || '', c.company || '', c.designation || '', c.mobile || '',
                     c.email || '', c.status || 'New', c.source || '', c.location || '',
-                    c.link || '', c.link2 || '', c.response || '', c.poc_name || '', c.poc_phone || '', c.poc_designation || '', c.service_plan || '', userName || '', userName || '']);
+                    c.link || '', c.link2 || '', c.response || '', c.poc_name || '', c.poc_phone || '', c.poc_designation || '', userName || '', userName || '']);
                 const newId = rows[0].id;
                 if (userName) {
                     await sql`
@@ -255,17 +255,36 @@ module.exports = async function handler(req, res) {
                 name = $1, company = $2, designation = $3, mobile = $4,
                 email = $5, status = $6, source = $7, location = $8,
                 link = $9, link2 = $10, response = $11, poc_name = $12, poc_phone = $13, poc_designation = $14,
-                service_plan = $15, quote_amount = $16, quote_from = $17, quote_to = $18,
-                status_updated_by = $19, status_updated_at = NOW()
-              WHERE id = $20
+                quote_amount = $15, quote_from = $16, quote_to = $17,
+                status_updated_by = $18, status_updated_at = NOW()
+              WHERE id = $19
             `, [c.name || '', c.company || '', c.designation || '', c.mobile || '',
                     c.email || '', c.status || 'New', c.source || '', c.location || '',
-                    c.link || '', c.link2 || '', c.response || '', c.poc_name || '', c.poc_phone || '', c.poc_designation || '', c.service_plan || '',
+                    c.link || '', c.link2 || '', c.response || '', c.poc_name || '', c.poc_phone || '', c.poc_designation || '',
                     Number(c.quote_amount) || 0, c.quote_from || '', c.quote_to || '', userName || '', c.row]);
                 if (remark && userName) {
                     await sql`
                 INSERT INTO remarks (contact_id, contact_name, remark, created_by)
                 VALUES (${c.row}, ${c.name || ''}, ${remark + ' by ' + userName}, ${userName})
+              `;
+                }
+                result = { success: true };
+                break;
+            }
+
+            // ── updateQuote ─────────────────────────────────────────────────────────
+            case 'updateQuote': {
+                const [id, amount, from, to] = args;
+                const amt = Number(amount);
+                const isMonth = v => !v || /^\d{4}-\d{2}$/.test(v);
+                if (!(amt >= 0) || !isMonth(from) || !isMonth(to) || (from && to && to < from))
+                    return res.status(200).json({ result: null, error: 'Invalid quotation amount or period' });
+                const { rows } = await sql`UPDATE contacts SET quote_amount = ${amt}, quote_from = ${from || ''}, quote_to = ${to || ''} WHERE id = ${id} RETURNING name`;
+                if (!rows.length) return res.status(200).json({ result: null, error: 'Contact not found' });
+                if (userName) {
+                    await sql`
+                INSERT INTO remarks (contact_id, contact_name, remark, created_by)
+                VALUES (${id}, ${rows[0].name || ''}, ${'Quotation set: ₹' + amt.toLocaleString('en-IN') + (from || to ? ' (' + (from || '?') + ' to ' + (to || '?') + ')' : '') + ' by ' + userName}, ${userName})
               `;
                 }
                 result = { success: true };

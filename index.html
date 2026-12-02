@@ -2139,17 +2139,6 @@
                         <input id="a-location" class="fctl" type="text" placeholder="e.g. Rajkot, Surat, Ahmedabad...">
                     </div>
                     <div class="fg">
-                        <label class="flabel">Service Plan</label>
-                        <select id="a-service-plan" class="fctl">
-                            <option value="">Select plan</option>
-                            <option value="CSD Starter">CSD Starter</option>
-                            <option value="CSD 1 — Basic">CSD 1 — Basic</option>
-                            <option value="CSD 2 — Pro">CSD 2 — Pro</option>
-                            <option value="CSD 3 — Max">CSD 3 — Max</option>
-                            <option value="CSD 4 — Supermax">CSD 4 — Supermax</option>
-                        </select>
-                    </div>
-                    <div class="fg">
                         <label class="flabel">Status</label>
                         <div style="padding:8px 12px;font-size:14px;font-weight:600;color:var(--text-1);background:var(--bg);border-radius:var(--r)">New</div>
                         <input type="hidden" id="a-status" value="New">
@@ -2235,17 +2224,6 @@
                     <div class="fg fg-full">
                         <label class="flabel">Location (City / Area)</label>
                         <input id="e-location" class="fctl" type="text" placeholder="e.g. Rajkot, Surat, Ahmedabad...">
-                    </div>
-                    <div class="fg">
-                        <label class="flabel">Service Plan</label>
-                        <select id="e-service-plan" class="fctl">
-                            <option value="">Select plan</option>
-                            <option value="CSD Starter">CSD Starter</option>
-                            <option value="CSD 1 — Basic">CSD 1 — Basic</option>
-                            <option value="CSD 2 — Pro">CSD 2 — Pro</option>
-                            <option value="CSD 3 — Max">CSD 3 — Max</option>
-                            <option value="CSD 4 — Supermax">CSD 4 — Supermax</option>
-                        </select>
                     </div>
                     <div class="fg"><label class="flabel">Quotation Amount (₹)</label><input id="e-quote-amount" class="fctl" type="number" min="0" step="0.01" placeholder="e.g. 436128"></div>
                     <div class="fg"><label class="flabel">Period From</label><input id="e-quote-from" class="fctl" type="month"></div>
@@ -2630,6 +2608,27 @@
     </div>
 
     <!-- ═══════════════════════════ ASSIGN TO MODAL ═════════════════════════ -->
+    <div class="modal" id="quoteModal">
+        <div class="modal-box" style="max-width:420px">
+            <div class="modal-hd">
+                <div>
+                    <div class="modal-title">Quotation</div>
+                    <div class="modal-sub" id="q-contact-name"></div>
+                </div>
+                <button class="modal-close" onclick="closeModal('quoteModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="q-row">
+                <div class="fg-grid">
+                    <div class="fg fg-full"><label class="flabel">Quotation Amount (₹) *</label><input id="q-amount" class="fctl" type="number" min="0" step="0.01" placeholder="e.g. 436128"></div>
+                    <div class="fg"><label class="flabel">Period From</label><input id="q-from" class="fctl" type="month"></div>
+                    <div class="fg"><label class="flabel">Period To</label><input id="q-to" class="fctl" type="month"></div>
+                </div>
+                <div class="mfoot"><button class="btn btn-default" onclick="closeModal('quoteModal')">Skip</button><button class="btn btn-primary" onclick="submitQuote()">Save</button></div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal" id="assignModal">
         <div class="modal-box" style="max-width:400px">
             <div class="modal-hd">
@@ -3036,7 +3035,7 @@
                     '<td data-label="Mobile" style="font-size:13px">' + esc(c.mobile || '') + '</td>' +
                     '<td data-label="Location">' + locCell + '</td>' +
                     '<td data-label="Status"><select class="status-sel" onchange="updateStatus(' + c.row + ',this.value)">' + opts + '</select>' +
-                    (AMOUNT_STAGES.indexOf(c.status) >= 0 && c.quote_amount ? '<div class="csub">' + fmtINR(c.quote_amount) + (c.quote_from || c.quote_to ? ' · ' + fmtPeriod(c.quote_from, c.quote_to) : '') + '</div>' : '') + '</td>' +
+                    (AMOUNT_STAGES.indexOf(c.status) >= 0 ? '<div class="csub" style="cursor:pointer" title="Edit quotation" onclick="openQuote(' + c.row + ')">' + (c.quote_amount ? fmtINR(c.quote_amount) + (c.quote_from || c.quote_to ? ' · ' + fmtPeriod(c.quote_from, c.quote_to) : '') : '+ Add quotation') + ' &#9998;</div>' : '') + '</td>' +
                     '<td data-label="Response">' + respCell + '</td>' +
                     '<td data-label="Source">' + srcCell + '</td>' +
                     '<td data-label="Link">' + linkCell + '</td>' +
@@ -3310,7 +3309,7 @@
 
         // ─── Add Contact ───────────────────────────────────────────────────────────────
         function openAddModal() {
-            ['a-name', 'a-mobile', 'a-company', 'a-designation', 'a-email', 'a-link', 'a-link2', 'a-location', 'a-source-custom', 'a-service-plan'].forEach(function (id) { document.getElementById(id).value = ''; });
+            ['a-name', 'a-mobile', 'a-company', 'a-designation', 'a-email', 'a-link', 'a-link2', 'a-location', 'a-source-custom'].forEach(function (id) { document.getElementById(id).value = ''; });
             document.getElementById('a-status').value = 'New';
             document.getElementById('a-source').value = '';
             document.getElementById('a-source-custom-wrap').style.display = 'none';
@@ -3367,8 +3366,7 @@
                         response: document.getElementById('a-response').value,
                         poc_name: document.getElementById('a-poc-name').value,
                         poc_phone: document.getElementById('a-poc-phone').value,
-                        poc_designation: document.getElementById('a-poc-designation').value,
-                        service_plan: document.getElementById('a-service-plan').value
+                        poc_designation: document.getElementById('a-poc-designation').value
                     }], function () { closeModal('addModal'); toast('Contact added'); loadData(); }, null, 'Adding contact', btn);
                 }
                 if (warnings.length) {
@@ -3410,7 +3408,6 @@
             document.getElementById('e-poc-name').value = c.poc_name || '';
             document.getElementById('e-poc-phone').value = c.poc_phone || '';
             document.getElementById('e-poc-designation').value = c.poc_designation || '';
-            document.getElementById('e-service-plan').value = c.service_plan || '';
             document.getElementById('e-quote-amount').value = c.quote_amount || '';
             document.getElementById('e-quote-from').value = c.quote_from || '';
             document.getElementById('e-quote-to').value = c.quote_to || '';
@@ -3439,7 +3436,6 @@
             var poc_name = document.getElementById('e-poc-name').value;
             var poc_phone = document.getElementById('e-poc-phone').value;
             var poc_designation = document.getElementById('e-poc-designation').value;
-            var service_plan = document.getElementById('e-service-plan').value;
             var quote_amount = Number(document.getElementById('e-quote-amount').value) || 0;
             var quote_from = document.getElementById('e-quote-from').value;
             var quote_to = document.getElementById('e-quote-to').value;
@@ -3478,7 +3474,7 @@
                 if (dup && dup.dupMobile) warnings.push('Mobile already exists for "' + esc(dup.dupMobile.name) + '"');
                 if (dup && dup.dupCompany) warnings.push('Company "' + esc(company) + '" already used by "' + esc(dup.dupCompany.name) + '"');
                 function doSave() {
-                    gas('updateContactDetails', [{ row: row, name, mobile, company, designation, email, status, source, location, link, link2, response, poc_name, poc_phone, poc_designation, service_plan, quote_amount, quote_from, quote_to }], onUpdate, null, 'Updating contact', btn);
+                    gas('updateContactDetails', [{ row: row, name, mobile, company, designation, email, status, source, location, link, link2, response, poc_name, poc_phone, poc_designation, quote_amount, quote_from, quote_to }], onUpdate, null, 'Updating contact', btn);
                 }
                 if (warnings.length) {
                     showConfirm('Warning:\n' + warnings.join('\n') + '\n\nSave anyway?', doSave, function () { if (btn) { btn.disabled = false; btn.textContent = 'Update Contact'; } });
@@ -3499,10 +3495,34 @@
                 } else {
                     toast('Status updated'); loadData();
                 }
-                if (status === 'Demo') {
-                    setTimeout(function () { mDemoInquiry(row); }, 300);
+                if (status === 'Quotation') {
+                    setTimeout(function () { openQuote(row); }, 300);
                 }
             }, null, 'Updating status');
+        }
+
+        // ─── Quotation popup ─────────────────────────────────────────────────────────
+        function openQuote(row) {
+            var c = contactMap[row];
+            if (!c) return;
+            document.getElementById('q-row').value = row;
+            document.getElementById('q-contact-name').textContent = c.name + (c.company ? ' · ' + c.company : '');
+            document.getElementById('q-amount').value = c.quote_amount || '';
+            document.getElementById('q-from').value = c.quote_from || '';
+            document.getElementById('q-to').value = c.quote_to || '';
+            openModal('quoteModal');
+            document.getElementById('q-amount').focus();
+        }
+        function submitQuote() {
+            var row = parseInt(document.getElementById('q-row').value, 10);
+            var amountStr = document.getElementById('q-amount').value;
+            var amount = Number(amountStr);
+            var from = document.getElementById('q-from').value;
+            var to = document.getElementById('q-to').value;
+            if (!amountStr || !(amount > 0)) { toast('Enter a quotation amount greater than 0.', true); return; }
+            if (from && to && to < from) { toast('Period To must be after Period From.', true); return; }
+            var btn = document.querySelector('#quoteModal .btn-primary');
+            gas('updateQuote', [row, amount, from, to], function () { closeModal('quoteModal'); toast('Quotation saved'); loadData(); }, null, 'Saving quotation', btn);
         }
 
         // ─── Demo Inquiry ────────────────────────────────────────────────────────────
