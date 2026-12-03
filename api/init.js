@@ -39,6 +39,12 @@ module.exports = async function handler(req, res) {
             quote_from TEXT DEFAULT '',
             quote_to TEXT DEFAULT '',
             link2 TEXT DEFAULT '',
+            gst_number TEXT DEFAULT '',
+            legal_name TEXT DEFAULT '',
+            address TEXT DEFAULT '',
+            package TEXT DEFAULT '',
+            form_token TEXT UNIQUE,
+            form_submitted_at TIMESTAMPTZ,
             created_at  TIMESTAMPTZ DEFAULT NOW()
           )
         `;
@@ -117,6 +123,13 @@ module.exports = async function handler(req, res) {
             await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS quote_amount NUMERIC DEFAULT 0`);
             await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS quote_from TEXT DEFAULT ''`);
             await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS quote_to TEXT DEFAULT ''`);
+            await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS gst_number TEXT DEFAULT ''`);
+            await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS legal_name TEXT DEFAULT ''`);
+            await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS address TEXT DEFAULT ''`);
+            await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS package TEXT DEFAULT ''`);
+            await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS form_token TEXT`);
+            await sql.query(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS form_submitted_at TIMESTAMPTZ`);
+            await sql.query(`CREATE UNIQUE INDEX IF NOT EXISTS contacts_form_token_idx ON contacts (form_token)`);
             await sql.query(`ALTER TABLE contacts ALTER COLUMN status SET DEFAULT 'New'`);
             // map old 14-stage pipeline onto the 8 stages
             await sql.query(`UPDATE contacts SET status = CASE

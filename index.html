@@ -2279,6 +2279,21 @@
                         </select>
                     </div>
                     <div class="fg fg-full" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px">
+                        <label class="flabel" style="font-weight:700">Billing Details</label>
+                        <div id="e-form-status" style="font-size:12px;color:var(--text-2)"></div>
+                    </div>
+                    <div class="fg"><label class="flabel">GST Number</label><input id="e-gst" class="fctl" type="text" maxlength="15" style="text-transform:uppercase"></div>
+                    <div class="fg"><label class="flabel">Legal Name</label><input id="e-legal-name" class="fctl" type="text"></div>
+                    <div class="fg fg-full"><label class="flabel">Address</label><textarea id="e-address" class="fctl" rows="2"></textarea></div>
+                    <div class="fg fg-full">
+                        <label class="flabel">Interested Package</label>
+                        <select id="e-package" class="fctl">
+                            <option value="">Select</option>
+                            <option value="Makesales Monthly">Makesales Monthly – ₹35,000 / month</option>
+                            <option value="Makesales Yearly">Makesales Yearly – 10% discount</option>
+                        </select>
+                    </div>
+                    <div class="fg fg-full" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px">
                         <label class="flabel" style="font-weight:700">Point of Contact</label>
                     </div>
                     <div class="fg fg-full">
@@ -2625,6 +2640,28 @@
                     <div class="fg"><label class="flabel">Period To</label><input id="q-to" class="fctl" type="month"></div>
                 </div>
                 <div class="mfoot"><button class="btn btn-default" onclick="closeModal('quoteModal')">Skip</button><button class="btn btn-primary" onclick="submitQuote()">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="formLinkModal">
+        <div class="modal-box" style="max-width:480px">
+            <div class="modal-hd">
+                <div>
+                    <div class="modal-title">Customer Details Form</div>
+                    <div class="modal-sub" id="fl-contact-name"></div>
+                </div>
+                <button class="modal-close" onclick="closeModal('formLinkModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size:13px;color:var(--text-2);margin-bottom:10px">Share this link with the customer to collect contact person, mobile, email, GST number, legal name, address and package. Submitted details appear in Edit Contact.</p>
+                <div class="fg fg-full"><input id="fl-url" class="fctl" type="text" readonly onclick="this.select()"></div>
+                <div id="fl-status" style="font-size:12px;color:var(--text-2);margin-top:8px"></div>
+                <div class="mfoot">
+                    <button class="btn btn-default" onclick="openFormLink()">Open</button>
+                    <button class="btn btn-default" onclick="shareFormLinkWA()">WhatsApp</button>
+                    <button class="btn btn-primary" onclick="copyFormLink()">Copy Link</button>
+                </div>
             </div>
         </div>
     </div>
@@ -3030,7 +3067,7 @@
                     '<tr' + hl + '>' +
                     '<td data-label="CB"><input type="checkbox" class="row-cb" ' + (isChecked ? 'checked' : '') +
                     ' onchange="toggleRowSelect(' + c.row + ',this.checked)"></td>' +
-                    '<td data-label="Name"><div class="cname">' + esc(c.name) + '</div><div class="csub">' + esc(c.email || '') + '</div>' + (pocLine ? '<div class="csub" style="color:var(--text-3)">' + pocLine + '</div>' : '') + (_user && _user.role !== 'Executive' && c.assigned_to ? '<div class="csub" style="color:var(--text-3);font-size:11px">👤 ' + esc(c.assigned_to) + '</div>' : '') + '</td>' +
+                    '<td data-label="Name"><div class="cname">' + esc(c.name) + '</div><div class="csub">' + esc(c.email || '') + '</div>' + (pocLine ? '<div class="csub" style="color:var(--text-3)">' + pocLine + '</div>' : '') + (c.form_submitted_at ? '<div class="csub" style="color:#16a34a;font-size:11px;cursor:pointer" title="Customer submitted details – click to view" onclick="openEdit(' + c.row + ')">&#10003; Details received' + (c.package ? ' · ' + esc(c.package) : '') + '</div>' : (c.form_token ? '<div class="csub" style="color:var(--text-3);font-size:11px">&#128279; Form link shared</div>' : '')) + (_user && _user.role !== 'Executive' && c.assigned_to ? '<div class="csub" style="color:var(--text-3);font-size:11px">👤 ' + esc(c.assigned_to) + '</div>' : '') + '</td>' +
                     '<td data-label="Company"><div style="font-size:13px">' + (c.company ? esc(c.company) : '<span style="color:var(--text-3)">&#8212;</span>') + '</div><div class="csub">' + esc(c.designation || '') + '</div></td>' +
                     '<td data-label="Mobile" style="font-size:13px">' + esc(c.mobile || '') + '</td>' +
                     '<td data-label="Location">' + locCell + '</td>' +
@@ -3050,6 +3087,7 @@
                     (c.status === 'New' ? '<button class="menu-item" onclick="mWA(' + c.row + ')">&#128172;&nbsp; Welcome Whatsapp</button>' : '') +
                     (c.status === 'Contacted' ? '<button class="menu-item" onclick="mSendPDF(' + c.row + ')">&#128196;&nbsp; Send PDF</button>' : '') +
                     (c.location ? '<button class="menu-item" onclick="mMapLocation(' + c.row + ')">&#128205;&nbsp; View on Map</button>' : '') +
+                    (c.status === 'Scheduled' ? '<button class="menu-item" onclick="mFormLink(' + c.row + ')">&#128279;&nbsp; Share Details Form</button>' : '') +
                     '<div class="menu-divider"></div>' +
                     '<div class="menu-sec">Remarks</div>' +
                     '<button class="menu-item" onclick="mAddRemark(' + c.row + ')">&#9998;&nbsp; Add Remark</button>' +
@@ -3411,6 +3449,13 @@
             document.getElementById('e-quote-amount').value = c.quote_amount || '';
             document.getElementById('e-quote-from').value = c.quote_from || '';
             document.getElementById('e-quote-to').value = c.quote_to || '';
+            document.getElementById('e-gst').value = c.gst_number || '';
+            document.getElementById('e-legal-name').value = c.legal_name || '';
+            document.getElementById('e-address').value = c.address || '';
+            document.getElementById('e-package').value = c.package || '';
+            document.getElementById('e-form-status').textContent = c.form_submitted_at
+                ? 'Submitted by customer on ' + new Date(c.form_submitted_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+                : (c.form_token ? 'Form link shared – waiting for customer' : '');
             document.getElementById('e-poc-same').checked = false;
             togglePocSame('e');
             openModal('editModal');
@@ -3439,6 +3484,11 @@
             var quote_amount = Number(document.getElementById('e-quote-amount').value) || 0;
             var quote_from = document.getElementById('e-quote-from').value;
             var quote_to = document.getElementById('e-quote-to').value;
+            var gst_number = document.getElementById('e-gst').value.trim().toUpperCase();
+            var legal_name = document.getElementById('e-legal-name').value.trim();
+            var address = document.getElementById('e-address').value.trim();
+            var pkg = document.getElementById('e-package').value;
+            if (gst_number && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gst_number)) { toast('GST number should be 15 characters, e.g. 24ABCDE1234F1Z5.', true); return; }
             if (quote_amount < 0) { toast('Quotation amount cannot be negative.', true); return; }
             if (quote_from && quote_to && quote_to < quote_from) { toast('Period To must be after Period From.', true); return; }
             var changes = [];
@@ -3458,6 +3508,10 @@
                 if ((c.poc_phone || '') !== poc_phone) changes.push('POC Phone: ' + (c.poc_phone || '—') + ' → ' + (poc_phone || '—'));
                 if ((c.quote_amount || 0) !== quote_amount) changes.push('Quotation: ' + fmtINR(c.quote_amount) + ' → ' + fmtINR(quote_amount));
                 if ((c.quote_from || '') !== quote_from || (c.quote_to || '') !== quote_to) changes.push('Period: ' + fmtPeriod(c.quote_from, c.quote_to) + ' → ' + fmtPeriod(quote_from, quote_to));
+                if ((c.gst_number || '') !== gst_number) changes.push('GST: ' + (c.gst_number || '—') + ' → ' + (gst_number || '—'));
+                if ((c.legal_name || '') !== legal_name) changes.push('Legal Name: ' + (c.legal_name || '—') + ' → ' + (legal_name || '—'));
+                if ((c.address || '') !== address) changes.push('Address updated');
+                if ((c.package || '') !== pkg) changes.push('Package: ' + (c.package || '—') + ' → ' + (pkg || '—'));
                 if ((c.poc_designation || '') !== poc_designation) changes.push('POC Designation: ' + (c.poc_designation || '—') + ' → ' + (poc_designation || '—'));
             }
             var remark = changes.length > 0 ? 'Updated: ' + changes.join(', ') : '';
@@ -3474,7 +3528,7 @@
                 if (dup && dup.dupMobile) warnings.push('Mobile already exists for "' + esc(dup.dupMobile.name) + '"');
                 if (dup && dup.dupCompany) warnings.push('Company "' + esc(company) + '" already used by "' + esc(dup.dupCompany.name) + '"');
                 function doSave() {
-                    gas('updateContactDetails', [{ row: row, name, mobile, company, designation, email, status, source, location, link, link2, response, poc_name, poc_phone, poc_designation, quote_amount, quote_from, quote_to }], onUpdate, null, 'Updating contact', btn);
+                    gas('updateContactDetails', [{ row: row, name, mobile, company, designation, email, status, source, location, link, link2, response, poc_name, poc_phone, poc_designation, quote_amount, quote_from, quote_to, gst_number, legal_name, address, package: pkg }], onUpdate, null, 'Updating contact', btn);
                 }
                 if (warnings.length) {
                     showConfirm('Warning:\n' + warnings.join('\n') + '\n\nSave anyway?', doSave, function () { if (btn) { btn.disabled = false; btn.textContent = 'Update Contact'; } });
@@ -3499,6 +3553,37 @@
                     setTimeout(function () { openQuote(row); }, 300);
                 }
             }, null, 'Updating status');
+        }
+
+        // ─── Customer details form link ──────────────────────────────────────────────
+        function mFormLink(row) {
+            closeMenus();
+            var c = contactMap[row];
+            if (!c) return;
+            gas('getFormLink', [row], function (r) {
+                if (!r || !r.token) { toast('Could not create link', true); return; }
+                document.getElementById('fl-contact-name').textContent = c.name + (c.company ? ' · ' + c.company : '');
+                document.getElementById('fl-url').value = location.origin + '/details.html?t=' + r.token;
+                document.getElementById('fl-status').textContent = c.form_submitted_at
+                    ? '✓ Customer submitted on ' + new Date(c.form_submitted_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. They can still update their details with this link.'
+                    : 'Not submitted yet.';
+                document.getElementById('formLinkModal').dataset.row = row;
+                openModal('formLinkModal');
+                if (!c.form_token) { c.form_token = r.token; renderTable(); }
+            }, null, 'Creating link');
+        }
+        function copyFormLink() {
+            var el = document.getElementById('fl-url');
+            function done() { toast('Link copied'); }
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(el.value).then(done, function () { el.select(); document.execCommand('copy'); done(); });
+            else { el.select(); document.execCommand('copy'); done(); }
+        }
+        function openFormLink() { window.open(document.getElementById('fl-url').value, '_blank'); }
+        function shareFormLinkWA() {
+            var c = contactMap[parseInt(document.getElementById('formLinkModal').dataset.row, 10)] || {};
+            var text = 'Hi' + (c.poc_name || c.name ? ' ' + (c.poc_name || c.name) : '') + ', please fill in your company details here so we can prepare your Makesales quotation: ' + document.getElementById('fl-url').value;
+            var num = String(c.poc_phone || c.mobile || '').replace(/[^0-9]/g, '');
+            window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(text), '_blank');
         }
 
         // ─── Quotation popup ─────────────────────────────────────────────────────────
