@@ -18,7 +18,7 @@ const FAST2SMS_WA_MESSAGE_ID = process.env.FAST2SMS_WA_MESSAGE_ID;
 const FAST2SMS_WA_PHONE_NUMBER_ID = process.env.FAST2SMS_WA_PHONE_NUMBER_ID;
 
 // Packages offered on the public customer details form (details.html)
-const PACKAGES = ['Makesales Monthly', 'Makesales Yearly'];
+const PACKAGES = ['Makesales Quarterly', 'Makesales Yearly'];
 const GST_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 
