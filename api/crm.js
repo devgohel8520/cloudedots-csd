@@ -944,7 +944,6 @@ module.exports = async function handler(req, res) {
                     legal_name: r.legal_name || '',
                     address: r.address || '',
                     package: r.package || '',
-                    setup_tier: r.setup_tier || '',
                     submitted: !!r.form_submitted_at,
                 };
                 break;
@@ -963,7 +962,6 @@ module.exports = async function handler(req, res) {
                     legal_name: clip(d.legal_name, 200),
                     address: clip(d.address, 1000),
                     package: clip(d.package, 50),
-                    setup_tier: clip(d.setup_tier, 50),
                 };
                 const errs = [];
                 if (!f.contact_name) errs.push('Contact person name is required');
@@ -973,7 +971,6 @@ module.exports = async function handler(req, res) {
                 if (!f.legal_name) errs.push('Legal name is required');
                 if (!f.address) errs.push('Address is required');
                 if (!PACKAGES.includes(f.package)) errs.push('Select a package');
-                if (!SETUP_TIERS.includes(f.setup_tier)) errs.push('Select the AI Sales Representative setup');
                 if (errs.length) return res.status(200).json({ result: null, error: errs.join('. ') });
                 if (/^\d{10}$/.test(f.mobile)) f.mobile = '+91' + f.mobile;
                 else if (/^\d{11,15}$/.test(f.mobile)) f.mobile = '+' + f.mobile;
@@ -983,7 +980,7 @@ module.exports = async function handler(req, res) {
               UPDATE contacts c SET
                 poc_name = ${f.contact_name}, poc_phone = ${f.mobile}, email = ${f.email},
                 gst_number = ${f.gst_number}, legal_name = ${f.legal_name}, address = ${f.address},
-                package = ${f.package}, setup_tier = ${f.setup_tier}, form_submitted_at = NOW()
+                package = ${f.package}, form_submitted_at = NOW()
               FROM old WHERE c.id = old.id
               RETURNING c.id, c.name, old.poc_name AS old_poc_name, old.poc_phone AS old_poc_phone, old.email AS old_email
             `;
@@ -995,7 +992,7 @@ module.exports = async function handler(req, res) {
                 await sql`
               INSERT INTO remarks (contact_id, contact_name, remark, created_by)
               VALUES (${o.id}, ${o.name || ''},
-                ${'Customer submitted details form: ' + f.contact_name + ', ' + f.mobile + ', ' + f.email + (f.gst_number ? ', GST ' + f.gst_number : '') + ', ' + f.legal_name + ', Package: ' + f.package + ', Setup: ' + f.setup_tier + (replaced.length ? ' (replaced: ' + replaced.join('; ') + ')' : '')},
+                ${'Customer submitted details form: ' + f.contact_name + ', ' + f.mobile + ', ' + f.email + (f.gst_number ? ', GST ' + f.gst_number : '') + ', ' + f.legal_name + ', Package: ' + f.package + (replaced.length ? ' (replaced: ' + replaced.join('; ') + ')' : '')},
                 'Customer')
             `;
                 result = { success: true };
