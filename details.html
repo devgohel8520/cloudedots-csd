@@ -40,6 +40,12 @@
         .pop-tag { position: absolute; top: -11px; right: 14px; padding: 2px 10px; border-radius: 999px; background: #16a34a; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .02em }
         .pkg-name { font-weight: 600 }
         .pkg-price { font-size: 13px; color: var(--text-2) }
+        .pkg-price b { color: var(--text-1) }
+        .pkg-price s { color: var(--text-3) }
+        .sum { border: 1px solid var(--border); border-radius: var(--r); background: #fafafa; padding: 12px 14px; display: none }
+        .sum-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--text-2); padding: 3px 0 }
+        .sum-row.disc { color: var(--ok) }
+        .sum-row.total { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; color: var(--text-1); font-weight: 700; font-size: 15px }
         .badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 11px; font-weight: 600; vertical-align: 1px }
         .err { color: var(--err); font-size: 13px; background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--r); padding: 9px 12px; display: none }
         button { width: 100%; padding: 11px; border: none; border-radius: var(--r); background: var(--accent); color: var(--accent-fg); font: inherit; font-weight: 600; cursor: pointer }
@@ -107,14 +113,27 @@
                 <label>Interested Package</label>
                 <div class="pkgs">
                     <label class="pkg"><input type="radio" name="package" value="Makesales Quarterly" onchange="markPkg()">
-                        <div><div class="pkg-name">Makesales Quarterly</div><div class="pkg-price">₹1,05,000 / quarter <span style="color:var(--text-3)">(₹35,000 × 3 months)</span></div></div>
+                        <div><div class="pkg-name">Makesales Quarterly</div>
+                            <div class="pkg-price"><s>₹35,000</s> <b>₹25,000</b> / month · <b>₹75,000</b> / quarter</div></div>
                     </label>
                     <label class="pkg pop"><span class="pop-tag">&#9733; Most Popular</span><input type="radio" name="package" value="Makesales Yearly" onchange="markPkg()">
                         <div><div class="pkg-name">Makesales Yearly <span class="badge">10% OFF</span></div>
-                            <div class="pkg-price">₹3,78,000 / year <s style="color:var(--text-3)">₹4,20,000</s> · save ₹42,000</div></div>
+                            <div class="pkg-price"><s>₹35,000</s> <b>₹25,000</b> / month · <s>₹3,00,000</s> <b>₹2,70,000</b> / year</div></div>
                     </label>
                 </div>
             </div>
+            <div>
+                <label>AI Sales Representative Setup <span class="opt">(one-time)</span></label>
+                <div class="pkgs">
+                    <label class="pkg"><input type="radio" name="setup" value="Up to 5 categories" onchange="markPkg()">
+                        <div><div class="pkg-name">Up to 5 categories</div><div class="pkg-price"><b>₹82,000</b> one-time · unlimited items</div></div>
+                    </label>
+                    <label class="pkg"><input type="radio" name="setup" value="More than 5 categories" onchange="markPkg()">
+                        <div><div class="pkg-name">More than 5 categories</div><div class="pkg-price"><b>₹1,22,000</b> one-time · unlimited items</div></div>
+                    </label>
+                </div>
+            </div>
+            <div class="sum" id="sum"></div>
             <div class="err" id="err"></div>
             <button type="submit" id="submit">Submit Details</button>
         </form>
@@ -132,8 +151,35 @@
         function $(id) { return document.getElementById(id); }
         function show(id) { ['loading', 'fail', 'done', 'form'].forEach(function (x) { $(x).style.display = x === id ? '' : 'none'; }); }
         function showForm() { show('form'); $('note').style.display = 'block'; }
+        // Pricing (excl. GST). Yearly 10% discount applies to the subscription only, not the setup fee.
+        var MONTHLY = 25000, GST_RATE = 0.18;
+        var PLANS = { 'Makesales Quarterly': { label: 'Quarterly subscription (₹25,000 × 3)', months: 3, discount: 0 },
+                      'Makesales Yearly': { label: 'Yearly subscription (₹25,000 × 12)', months: 12, discount: 0.10 } };
+        var SETUPS = { 'Up to 5 categories': 82000, 'More than 5 categories': 122000 };
+        function price(pkg, setup) {
+            var p = PLANS[pkg], base = p ? MONTHLY * p.months : 0, disc = p ? Math.round(base * p.discount) : 0, fee = SETUPS[setup] || 0;
+            var taxable = base - disc + fee, gst = Math.round(taxable * GST_RATE);
+            return { base: base, disc: disc, fee: fee, taxable: taxable, gst: gst, total: taxable + gst };
+        }
+        function inr(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+        function renderSummary() {
+            var pkg = (document.querySelector('input[name=package]:checked') || {}).value;
+            var setup = (document.querySelector('input[name=setup]:checked') || {}).value;
+            var box = $('sum');
+            if (!pkg && !setup) { box.style.display = 'none'; return; }
+            var x = price(pkg, setup), rows = [];
+            if (pkg) rows.push(['', PLANS[pkg].label, inr(x.base)]);
+            if (x.disc) rows.push(['disc', 'Yearly discount (10%)', '−' + inr(x.disc)]);
+            if (setup) rows.push(['', 'AI Sales Representative setup – ' + setup.toLowerCase(), inr(x.fee)]);
+            rows.push(['', 'Taxable value', inr(x.taxable)]);
+            rows.push(['', 'GST (18%)', inr(x.gst)]);
+            rows.push(['total', pkg && setup ? 'Total payable' : 'Total (select ' + (pkg ? 'setup' : 'package') + ')', inr(x.total)]);
+            box.innerHTML = rows.map(function (r) { return '<div class="sum-row ' + r[0] + '"><span>' + r[1] + '</span><span>' + r[2] + '</span></div>'; }).join('');
+            box.style.display = 'block';
+        }
         function markPkg() {
             document.querySelectorAll('.pkg').forEach(function (el) { el.classList.toggle('sel', el.querySelector('input').checked); });
+            renderSummary();
         }
         function fail(msg) { $('fail-msg').textContent = msg; show('fail'); }
 
@@ -142,6 +188,7 @@
             if (d.company) { $('company').textContent = d.company; $('company').style.display = 'inline-block'; }
             FIELDS.forEach(function (k) { $(k).value = d[k] || ''; });
             document.querySelectorAll('input[name=package]').forEach(function (el) { el.checked = el.value === d.package; });
+            document.querySelectorAll('input[name=setup]').forEach(function (el) { el.checked = el.value === d.setup_tier; });
             markPkg();
             if (d.submitted) show('done'); else show('form');
         }).catch(function (e) { fail(e.message || 'Could not load the form. Please try again later.'); });
@@ -153,6 +200,8 @@
             d.gst_number = d.gst_number.toUpperCase();
             var pkg = document.querySelector('input[name=package]:checked');
             d.package = pkg ? pkg.value : '';
+            var setup = document.querySelector('input[name=setup]:checked');
+            d.setup_tier = setup ? setup.value : '';
             var errs = [];
             if (!d.contact_name) errs.push('Enter the contact person name.');
             if (!/^\+?\d{10,15}$/.test(d.mobile.replace(/[\s-]/g, ''))) errs.push('Enter a valid mobile number.');
@@ -161,6 +210,7 @@
             if (!d.legal_name) errs.push('Enter the legal name.');
             if (!d.address) errs.push('Enter the address.');
             if (!d.package) errs.push('Select a package.');
+            if (!d.setup_tier) errs.push('Select the AI Sales Representative setup.');
             var err = $('err');
             if (errs.length) { err.innerHTML = errs.join('<br>'); err.style.display = 'block'; return; }
             err.style.display = 'none';

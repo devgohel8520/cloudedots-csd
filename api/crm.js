@@ -19,6 +19,7 @@ const FAST2SMS_WA_PHONE_NUMBER_ID = process.env.FAST2SMS_WA_PHONE_NUMBER_ID;
 
 // Packages offered on the public customer details form (details.html)
 const PACKAGES = ['Makesales Quarterly', 'Makesales Yearly'];
+const SETUP_TIERS = ['Up to 5 categories', 'More than 5 categories'];
 const GST_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 
@@ -146,6 +147,7 @@ module.exports = async function handler(req, res) {
                     legal_name: r.legal_name || '',
                     address: r.address || '',
                     package: r.package || '',
+                    setup_tier: r.setup_tier || '',
                     form_token: r.form_token || '',
                     form_submitted_at: r.form_submitted_at || null,
                     created_at: r.created_at || null,
@@ -268,14 +270,14 @@ module.exports = async function handler(req, res) {
                 link = $9, link2 = $10, response = $11, poc_name = $12, poc_phone = $13, poc_designation = $14,
                 quote_amount = $15, quote_from = $16, quote_to = $17,
                 status_updated_by = $18, status_updated_at = NOW(),
-                gst_number = $20, legal_name = $21, address = $22, package = $23
+                gst_number = $20, legal_name = $21, address = $22, package = $23, setup_tier = $24
               WHERE id = $19
             `, [c.name || '', c.company || '', c.designation || '', c.mobile || '',
                     c.email || '', c.status || 'New', c.source || '', c.location || '',
                     c.link || '', c.link2 || '', c.response || '', c.poc_name || '', c.poc_phone || '', c.poc_designation || '',
                     Number(c.quote_amount) || 0, c.quote_from || '', c.quote_to || '', userName || '', c.row,
                     clip(c.gst_number, 15).toUpperCase(), clip(c.legal_name, 200), clip(c.address, 1000),
-                    PACKAGES.includes(c.package) ? c.package : '']);
+                    PACKAGES.includes(c.package) ? c.package : '', SETUP_TIERS.includes(c.setup_tier) ? c.setup_tier : '']);
                 if (remark && userName) {
                     await sql`
                 INSERT INTO remarks (contact_id, contact_name, remark, created_by)
@@ -942,6 +944,7 @@ module.exports = async function handler(req, res) {
                     legal_name: r.legal_name || '',
                     address: r.address || '',
                     package: r.package || '',
+                    setup_tier: r.setup_tier || '',
                     submitted: !!r.form_submitted_at,
                 };
                 break;
@@ -960,6 +963,7 @@ module.exports = async function handler(req, res) {
                     legal_name: clip(d.legal_name, 200),
                     address: clip(d.address, 1000),
                     package: clip(d.package, 50),
+                    setup_tier: clip(d.setup_tier, 50),
                 };
                 const errs = [];
                 if (!f.contact_name) errs.push('Contact person name is required');
@@ -969,6 +973,7 @@ module.exports = async function handler(req, res) {
                 if (!f.legal_name) errs.push('Legal name is required');
                 if (!f.address) errs.push('Address is required');
                 if (!PACKAGES.includes(f.package)) errs.push('Select a package');
+                if (!SETUP_TIERS.includes(f.setup_tier)) errs.push('Select the AI Sales Representative setup');
                 if (errs.length) return res.status(200).json({ result: null, error: errs.join('. ') });
                 if (/^\d{10}$/.test(f.mobile)) f.mobile = '+91' + f.mobile;
                 else if (/^\d{11,15}$/.test(f.mobile)) f.mobile = '+' + f.mobile;
@@ -978,7 +983,7 @@ module.exports = async function handler(req, res) {
               UPDATE contacts c SET
                 poc_name = ${f.contact_name}, poc_phone = ${f.mobile}, email = ${f.email},
                 gst_number = ${f.gst_number}, legal_name = ${f.legal_name}, address = ${f.address},
-                package = ${f.package}, form_submitted_at = NOW()
+                package = ${f.package}, setup_tier = ${f.setup_tier}, form_submitted_at = NOW()
               FROM old WHERE c.id = old.id
               RETURNING c.id, c.name, old.poc_name AS old_poc_name, old.poc_phone AS old_poc_phone, old.email AS old_email
             `;
@@ -990,7 +995,7 @@ module.exports = async function handler(req, res) {
                 await sql`
               INSERT INTO remarks (contact_id, contact_name, remark, created_by)
               VALUES (${o.id}, ${o.name || ''},
-                ${'Customer submitted details form: ' + f.contact_name + ', ' + f.mobile + ', ' + f.email + (f.gst_number ? ', GST ' + f.gst_number : '') + ', ' + f.legal_name + ', Package: ' + f.package + (replaced.length ? ' (replaced: ' + replaced.join('; ') + ')' : '')},
+                ${'Customer submitted details form: ' + f.contact_name + ', ' + f.mobile + ', ' + f.email + (f.gst_number ? ', GST ' + f.gst_number : '') + ', ' + f.legal_name + ', Package: ' + f.package + ', Setup: ' + f.setup_tier + (replaced.length ? ' (replaced: ' + replaced.join('; ') + ')' : '')},
                 'Customer')
             `;
                 result = { success: true };
