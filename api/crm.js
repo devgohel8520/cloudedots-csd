@@ -1,7 +1,7 @@
 const { sql } = require('@vercel/postgres');
 const crypto = require('crypto');
 
-const STATUSES = ['New', 'Scheduled', 'Quotation', 'Confirmed', 'Invoice', 'Payment', 'Won', 'Loss'];
+const STATUSES = ['Raw', 'New', 'Scheduled', 'Quotation', 'Confirmed', 'Invoice', 'Payment', 'Won', 'Loss'];
 
 function normalizeStatus(v) {
     const s = String(v == null ? '' : v).trim();
@@ -156,11 +156,11 @@ module.exports = async function handler(req, res) {
                 // Role-based filtering: Executive sees only assigned + New contacts
                 if (userRole === 'Executive') {
                     contacts = contacts.filter(c =>
-                        c.status === 'New' || c.assigned_to === userName
+                        c.status === 'Raw' || c.status === 'New' || c.assigned_to === userName
                     );
                 }
 
-                const stats = { 'New': 0, 'Scheduled': 0, 'Quotation': 0, 'Confirmed': 0, 'Invoice': 0, 'Payment': 0, 'Won': 0, 'Loss': 0 };
+                const stats = { 'Raw': 0, 'New': 0, 'Scheduled': 0, 'Quotation': 0, 'Confirmed': 0, 'Invoice': 0, 'Payment': 0, 'Won': 0, 'Loss': 0 };
                 contacts.forEach(c => { if (stats.hasOwnProperty(c.status)) stats[c.status]++; });
 
                 result = { contacts, stats };
@@ -211,15 +211,62 @@ module.exports = async function handler(req, res) {
             // ── batchImportContacts ────────────────────────────────────────────────
             case 'batchImportContacts': {
                 const contacts = args[0] || [];
-                let imported = 0;
-                let errors = 0;
+                const opts = args[1] || {};
+                const matchBy = ['mobile', 'email', 'mobile_email', 'name_company'].includes(opts.matchBy) ? opts.matchBy : '';
+                const onMatch = ['skip', 'fill', 'overwrite'].includes(opts.onMatch) ? opts.onMatch : 'skip';
+                const FIELDS = ['name', 'company', 'designation', 'mobile', 'email', 'location', 'link'];
+                const normMobile = v => { const d = String(v || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; };
+                const normEmail = v => String(v || '').trim().toLowerCase();
+                const normText = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+                const keysFor = c => {
+                    const k = [];
+                    if (matchBy === 'mobile' || matchBy === 'mobile_email') { const m = normMobile(c.mobile); if (m) k.push('m:' + m); }
+                    if (matchBy === 'email' || matchBy === 'mobile_email') { const e = normEmail(c.email); if (e) k.push('e:' + e); }
+                    if (matchBy === 'name_company') { const n = normText(c.name), co = normText(c.company); if (n && co) k.push('nc:' + n + '|' + co); }
+                    return k;
+                };
+                const index = new Map();
+                const remember = rec => keysFor(rec).forEach(k => { if (!index.has(k)) index.set(k, rec); });
+                if (matchBy) {
+                    const { rows: existing } = await sql`SELECT id, name, company, designation, mobile, email, location, link FROM contacts`;
+                    existing.forEach(remember);
+                }
+
+                let imported = 0, updated = 0, skipped = 0, errors = 0;
                 for (const c of contacts) {
                     try {
+                        const hit = matchBy ? keysFor(c).map(k => index.get(k)).find(Boolean) : null;
+                        if (hit) {
+                            if (onMatch === 'skip' || !hit.id) { skipped++; continue; }
+                            const next = { ...hit };
+                            let changed = false;
+                            for (const f of FIELDS) {
+                                const v = String(c[f] || '').trim();
+                                if (!v) continue;
+                                if (onMatch === 'overwrite' ? v !== (hit[f] || '') : !String(hit[f] || '').trim()) { next[f] = v; changed = true; }
+                            }
+                            if (!changed) { skipped++; continue; }
+                            await sql`
+                  UPDATE contacts SET name = ${next.name || ''}, company = ${next.company || ''}, designation = ${next.designation || ''},
+                    mobile = ${next.mobile || ''}, email = ${next.email || ''}, location = ${next.location || ''}, link = ${next.link || ''}
+                  WHERE id = ${hit.id}
+                `;
+                            if (userName) {
+                                await sql`
+                    INSERT INTO remarks (contact_id, contact_name, remark, created_by)
+                    VALUES (${hit.id}, ${next.name || ''}, ${'Details updated from import by ' + userName}, ${userName})
+                  `;
+                            }
+                            Object.assign(hit, next);
+                            remember(hit);
+                            updated++;
+                            continue;
+                        }
                         const { rows } = await sql`
                   INSERT INTO contacts (name, company, designation, mobile, email, status, source, location, link, link2, response, poc_name, poc_phone, poc_designation, created_by)
                   VALUES (
                     ${c.name || ''}, ${c.company || ''}, ${c.designation || ''},
-                    ${c.mobile || ''}, ${c.email || ''}, ${c.status || 'New'},
+                    ${c.mobile || ''}, ${c.email || ''}, ${normalizeStatus(c.status)},
                     ${c.source || ''}, ${c.location || ''}, ${c.link || ''}, ${c.link2 || ''},
                     ${c.response || ''}, ${c.poc_name || ''}, ${c.poc_phone || ''}, ${c.poc_designation || ''}, ${userName || ''}
                   )
@@ -231,10 +278,11 @@ module.exports = async function handler(req, res) {
                     VALUES (${rows[0].id}, ${c.name || ''}, ${'Imported by ' + userName}, ${userName})
                   `;
                         }
+                        if (matchBy) remember({ id: rows[0].id, ...Object.fromEntries(FIELDS.map(f => [f, c[f] || ''])) });
                         imported++;
                     } catch (e) { errors++; }
                 }
-                result = { success: true, imported, errors };
+                result = { success: true, imported, updated, skipped, errors };
                 break;
             }
 
@@ -246,7 +294,7 @@ module.exports = async function handler(req, res) {
                 const currentAssigned = cur[0]?.assigned_to || '';
                 await sql`UPDATE contacts SET status = ${status}, status_updated_by = ${userName || ''}, status_updated_at = NOW() WHERE id = ${id}`;
                 // Auto-assign when moving from New to another status
-                if (oldStatus === 'New' && status !== 'New' && !currentAssigned && userName) {
+                if ((oldStatus === 'Raw' || oldStatus === 'New') && status !== 'Raw' && status !== 'New' && !currentAssigned && userName) {
                     await sql`UPDATE contacts SET assigned_to = ${userName} WHERE id = ${id}`;
                 }
                 if (userName && remarkName) {

@@ -660,15 +660,6 @@
                     <div>
                         <label style="font-size:12px;font-weight:500;color:var(--text-2);display:block;margin-bottom:4px">Status</label>
                         <select id="import-status" class="fctl" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px">
-                            <option value="Leads" selected>Leads</option>
-                            <option value="Contacted">Contacted</option>
-                            <option value="Qualified">Qualified</option>
-                            <option value="Demo">Demo</option>
-                            <option value="Registration">Registration</option>
-                            <option value="Won">Won</option>
-                            <option value="Expired">Expired</option>
-                            <option value="Nurture">Nurture</option>
-                            <option value="Cancelled">Cancelled</option>
                         </select>
                     </div>
                     <div>
@@ -698,6 +689,33 @@
                         <input type="text" id="import-location" placeholder="e.g. Rajkot, Surat..." style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;outline:none">
                     </div>
                 </div>
+            </div>
+
+
+            <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border)">
+                <p style="font-size:13px;font-weight:600;margin-bottom:4px">Match Existing Contacts</p>
+                <p style="font-size:12px;color:var(--text-3);margin-bottom:12px">Rows that match a contact already in the CRM (or an earlier row in this file) are not added again.</p>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div>
+                        <label style="font-size:12px;font-weight:500;color:var(--text-2);display:block;margin-bottom:4px">Match by</label>
+                        <select id="match-by" class="fctl" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px">
+                            <option value="mobile_email" selected>Mobile or Email</option>
+                            <option value="mobile">Mobile</option>
+                            <option value="email">Email</option>
+                            <option value="name_company">Name + Company</option>
+                            <option value="">Don't match (add every row)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:12px;font-weight:500;color:var(--text-2);display:block;margin-bottom:4px">When matched</label>
+                        <select id="on-match" class="fctl" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px">
+                            <option value="skip" selected>Skip the row</option>
+                            <option value="fill">Fill empty fields only</option>
+                            <option value="overwrite">Overwrite with file values</option>
+                        </select>
+                    </div>
+                </div>
+                <p style="font-size:12px;color:var(--text-3);margin-top:8px">Matched contacts keep their current status, source and owner.</p>
             </div>
 
             <div class="actions">
@@ -745,8 +763,16 @@
             { key: 'link', label: 'Link', required: false },
         ];
 
-        var STATUSES = ['New', 'Scheduled', 'Quotation', 'Confirmed', 'Invoice', 'Payment', 'Won', 'Loss'];
+        var STATUSES = ['Raw', 'New', 'Scheduled', 'Quotation', 'Confirmed', 'Invoice', 'Payment', 'Won', 'Loss'];
         var SOURCES = ['Inbound', 'Outbound', 'Reference', 'BNI', 'Smmart', 'Rahul Malodia', 'Rajiv', 'LinkedIn', 'Hiring', 'Signup', 'Contact-us', 'Expo'];
+
+        (function () {
+            var want = new URLSearchParams(location.search).get('status');
+            var def = STATUSES.indexOf(want) >= 0 ? want : 'Raw';
+            document.getElementById('import-status').innerHTML = STATUSES.map(function (st) {
+                return '<option value="' + st + '"' + (st === def ? ' selected' : '') + '>' + st + '</option>';
+            }).join('');
+        })();
 
         var parsedData = [];
         var headers = [];
@@ -850,7 +876,8 @@
                 '<div class="stat-divider"></div>' +
                 '<div class="stat-item"><div class="stat-label">Status: <strong>' + escHtml(statusVal) + '</strong></div></div>' +
                 '<div class="stat-item"><div class="stat-label">Source: <strong>' + escHtml(sourceVal) + '</strong></div></div>' +
-                '<div class="stat-item"><div class="stat-label">Location: <strong>' + escHtml(locationVal) + '</strong></div></div>';
+                '<div class="stat-item"><div class="stat-label">Location: <strong>' + escHtml(locationVal) + '</strong></div></div>' +
+                '<div class="stat-item"><div class="stat-label">Duplicates: <strong>' + escHtml(matchLabel()) + '</strong></div></div>';
 
             var previewCols = CRM_FIELDS.concat(
                 { key: 'status', label: 'Status' },
@@ -868,10 +895,16 @@
                 return '<tr>' + previewCols.map(function (f) {
                     var val = c[f.key] || '';
                     var style = !val ? 'color:var(--text-3);font-style:italic' : '';
-                    return '<td style="' + style + '">' + (val || '—') + '</td>';
+                    return '<td style="' + style + '">' + (val ? escHtml(val) : '—') + '</td>';
                 }).join('') + '</tr>';
             }).join('');
             document.getElementById('previewBody').innerHTML = bodyHtml;
+        }
+
+        function matchLabel() {
+            var mb = document.getElementById('match-by'), om = document.getElementById('on-match');
+            if (!mb.value) return 'not checked';
+            return mb.options[mb.selectedIndex].text + ' → ' + om.options[om.selectedIndex].text.toLowerCase();
         }
 
         function getMappedContacts() {
@@ -907,7 +940,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     fn: 'batchImportContacts',
-                    args: [contacts],
+                    args: [contacts, { matchBy: document.getElementById('match-by').value, onMatch: document.getElementById('on-match').value }],
                     user: _user
                 })
             })
@@ -917,8 +950,13 @@
                     btn.disabled = false;
                     btn.textContent = 'Import Contacts';
                     var result = data.result || {};
-                    toast('✓ Imported ' + (result.imported || 0) + ' contacts' + (result.errors ? ' (' + result.errors + ' failed)' : ''));
-                    setTimeout(function () { window.location.href = '/'; }, 1500);
+                    if (data.error) throw new Error(data.error);
+                    var parts = ['✓ Added ' + (result.imported || 0)];
+                    if (result.updated) parts.push('updated ' + result.updated);
+                    if (result.skipped) parts.push('skipped ' + result.skipped + ' duplicate' + (result.skipped === 1 ? '' : 's'));
+                    if (result.errors) parts.push(result.errors + ' failed');
+                    toast(parts.join(', '));
+                    setTimeout(function () { window.location.href = '/'; }, 2500);
                 })
                 .catch(function (err) {
                     hideProgress();

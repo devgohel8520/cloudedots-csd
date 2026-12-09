@@ -97,7 +97,7 @@
         /* ─── Stats grid ─────────────────────────────────────────────────────────── */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(8, 1fr);
+            grid-template-columns: repeat(9, 1fr);
             gap: 6px;
             margin-bottom: 20px
         }
@@ -242,6 +242,10 @@
             right: 0;
             height: 3px;
             border-radius: 0 0 var(--rl) var(--rl)
+        }
+
+        .pip-raw {
+            background: #d4d4d8
         }
 
         .pip-leads {
@@ -1959,6 +1963,7 @@
         <span id="topCount"></span>
         <a href="/reminders.html" style="font-size:11px;color:var(--text-3);text-decoration:none;padding:4px 8px;border:1px solid #27272a;border-radius:6px;">Reminders</a>
         <a href="/users.html" id="usersNavLink" style="display:none;font-size:11px;color:var(--text-3);text-decoration:none;padding:4px 8px;border:1px solid #27272a;border-radius:6px;">Users</a>
+        <a href="/import.html" style="font-size:11px;color:var(--text-3);text-decoration:none;padding:4px 8px;border:1px solid #27272a;border-radius:6px;">Import</a>
         <a href="/merge.html" style="font-size:11px;color:var(--text-3);text-decoration:none;padding:4px 8px;border:1px solid #27272a;border-radius:6px;">Merge</a>
         <a href="/graph.html" style="font-size:11px;color:var(--text-3);text-decoration:none;padding:4px 8px;border:1px solid #27272a;border-radius:6px;">Graph</a>
         <button onclick="doLogout()" style="padding:6px 12px;border:1px solid #27272a;border-radius:6px;background:transparent;color:var(--text-3);font-size:11px;cursor:pointer;">Logout</button>
@@ -1967,6 +1972,14 @@
 
         <main class="main">
             <div class="stats-grid">
+                <div class="stat-card" onclick="filterBy('Raw')" id="card-Raw">
+                    <button class="stat-export" onclick="event.stopPropagation();exportByStatus('Raw')" title="Export Raw to CSV">&#8681;</button>
+                    <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('Raw')" title="Delete all Raw">&times;</button>
+                    <div class="stat-label">Raw</div>
+                    <div class="stat-sub"><a href="/import.html?status=Raw" onclick="event.stopPropagation()" style="color:inherit;text-decoration:underline">+ Import</a></div>
+                    <div class="stat-num" id="sn-Raw">0<span class="stat-pct" id="sp-Raw"></span></div>
+                    <div class="stat-pip pip-raw"></div>
+                </div>
                 <div class="stat-card" onclick="filterBy('New')" id="card-New">
                     <button class="stat-export" onclick="event.stopPropagation();exportByStatus('New')" title="Export New to CSV">&#8681;</button>
                     <button class="stat-del" onclick="event.stopPropagation();deleteByStatus('New')" title="Delete all New">&times;</button>
@@ -2231,6 +2244,7 @@
                     <div class="fg">
                         <label class="flabel">Status</label>
                         <select id="e-status" class="fctl">
+                            <option value="Raw">Raw</option>
                             <option value="New">New</option>
                             <option value="Scheduled">Scheduled</option>
                             <option value="Quotation">Quotation</option>
@@ -2724,7 +2738,7 @@
         var allRemindersCache = [];
         var currentReminderTab = 'upcoming';
         var selectedRows = new Set();
-        var STATUSES = ['New', 'Scheduled', 'Quotation', 'Confirmed', 'Invoice', 'Payment', 'Won', 'Loss'];
+        var STATUSES = ['Raw', 'New', 'Scheduled', 'Quotation', 'Confirmed', 'Invoice', 'Payment', 'Won', 'Loss'];
         var allUsers = null;
         var AMOUNT_STAGES = ['Quotation', 'Confirmed', 'Invoice', 'Payment', 'Won'];
 
